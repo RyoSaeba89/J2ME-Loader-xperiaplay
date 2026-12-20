@@ -116,14 +116,14 @@ public class KeyMapperActivity extends BaseActivity implements View.OnClickListe
 
 		if (savedInstanceState == null) {
 			SparseIntArray keyMap = params.keyMappings;
-			androidToMIDP = keyMap == null ? defaultKeyMap.clone() : keyMap.clone();
+			androidToMIDP = keyMap == null ? copy(defaultKeyMap) : copy(keyMap);
 		} else {
 			String save = savedInstanceState.getString(KEY_SAVE);
 			if (save == null) {
-				androidToMIDP = defaultKeyMap.clone();
+				androidToMIDP = copy(defaultKeyMap);
 			} else if (save.isEmpty()) {
 				SparseIntArray keyMap = params.keyMappings;
-				androidToMIDP = keyMap == null ? defaultKeyMap.clone() : keyMap.clone();
+				androidToMIDP = keyMap == null ? copy(defaultKeyMap) : copy(keyMap);
 			} else {
 				androidToMIDP = new GsonBuilder()
 						.registerTypeAdapter(SparseIntArray.class, new SparseIntArrayAdapter())
@@ -205,11 +205,20 @@ public class KeyMapperActivity extends BaseActivity implements View.OnClickListe
 		};
 	}
 
+	// SparseIntArray.clone() is API 14
+	private static SparseIntArray copy(SparseIntArray src) {
+		SparseIntArray dst = new SparseIntArray(src.size());
+		for (int i = 0; i < src.size(); i++) {
+			dst.append(src.keyAt(i), src.valueAt(i));
+		}
+		return dst;
+	}
+
 	private void deleteDuplicates(int value) {
 		SparseIntArray androidToMIDP = this.androidToMIDP;
 		for (int i = androidToMIDP.size() - 1; i >= 0; i--) {
 			if (androidToMIDP.valueAt(i) == value) {
-				androidToMIDP.removeAt(i);
+				androidToMIDP.delete(androidToMIDP.keyAt(i));
 			}
 		}
 	}
@@ -227,7 +236,7 @@ public class KeyMapperActivity extends BaseActivity implements View.OnClickListe
 		if (itemId == android.R.id.home) {
 			onBackPressed();
 		} else if (itemId == R.id.action_reset_mapping) {
-			androidToMIDP = defaultKeyMap.clone();
+			androidToMIDP = copy(defaultKeyMap);
 		}
 		return super.onOptionsItemSelected(item);
 	}
