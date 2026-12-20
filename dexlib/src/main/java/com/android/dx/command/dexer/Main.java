@@ -180,6 +180,12 @@ public class Main {
     /** Method renames for this conversion (currently Thread final-method conflicts). */
     private MethodRenamer methodRenamer;
 
+    /** Class bytes added to the current dex file, for --batch-bytes. */
+    private long batchSize;
+
+    /** Dex files already written by {@link #rotateDexFile}. */
+    private int writtenDexCount;
+
     public Main(DxContext context) {
         this.context = context;
     }
@@ -258,7 +264,7 @@ public class Main {
                 return 3;
             }
         } else if (outArray != null && args.outName != null) {
-            OutputStream out = openOutput(args.outName);
+            OutputStream out = openOutput(dexFileName(args.outName, writtenDexCount));
             out.write(outArray);
             closeOutput(out);
         }
@@ -330,25 +336,7 @@ public class Main {
             classDefItemConsumer.shutdown();
             classDefItemConsumer.awaitTermination(600L, TimeUnit.SECONDS);
 
-            for (Future<Boolean> f : addToDexFutures) {
-                try {
-                    f.get();
-                } catch(ExecutionException ex) {
-                    // Catch any previously uncaught exceptions from
-                    // class translation and adding to dex.
-                    int count = errors.incrementAndGet();
-                    if (count < 10) {
-                        if (args.debug) {
-                            context.err.println("Uncaught translation error:");
-                            ex.getCause().printStackTrace(context.err);
-                        } else {
-                            context.err.println("Uncaught translation error: " + ex.getCause());
-                        }
-                    } else {
-                        throw new InterruptedException("Too many errors");
-                    }
-                }
-            }
+            drainAddToDexFutures();
 
         } catch (InterruptedException ie) {
             classTranslatorPool.shutdownNow();
@@ -378,6 +366,71 @@ public class Main {
         }
 
         return true;
+    }
+
+    /**
+     * Waits until every class submitted so far is in {@link #outputDex},
+     * counting the translation errors.
+     */
+    private void drainAddToDexFutures() throws InterruptedException {
+        for (Future<Boolean> f : addToDexFutures) {
+            try {
+                f.get();
+            } catch(ExecutionException ex) {
+                // Catch any previously uncaught exceptions from
+                // class translation and adding to dex.
+                int count = errors.incrementAndGet();
+                if (count < 10) {
+                    if (args.debug) {
+                        context.err.println("Uncaught translation error:");
+                        ex.getCause().printStackTrace(context.err);
+                    } else {
+                        context.err.println("Uncaught translation error: " + ex.getCause());
+                    }
+                } else {
+                    throw new InterruptedException("Too many errors");
+                }
+            }
+        }
+        addToDexFutures.clear();
+    }
+
+    /**
+     * Name of the n-th output dex (0-based): "classes.dex", "classes2.dex", ...
+     */
+    public static String dexFileName(String outName, int index) {
+        if (index == 0) {
+            return outName;
+        }
+        int dot = outName.lastIndexOf('.');
+        return dot < 0 ? outName + (index + 1)
+                : outName.substring(0, dot) + (index + 1) + outName.substring(dot);
+    }
+
+    /**
+     * Writes the current dex file once {@code --batch-bytes} of classes went
+     * into it, then starts a new one. This bounds the memory dx needs, whatever
+     * the size of the input (small heaps: 32 MB on Android 2.3 phones).
+     */
+    private void rotateDexFile() throws IOException {
+        try {
+            drainAddToDexFutures();
+        } catch (InterruptedException e) {
+            throw new StopProcessing();
+        }
+        if (errors.get() != 0) {
+            throw new StopProcessing();
+        }
+        byte[] outArray = writeDex(outputDex);
+        if (outArray == null) {
+            errors.incrementAndGet();
+            throw new StopProcessing();
+        }
+        OutputStream out = openOutput(dexFileName(args.outName, writtenDexCount++));
+        out.write(outArray);
+        closeOutput(out);
+        createDexFile();
+        batchSize = 0;
     }
 
     private void createDexFile() {
@@ -508,6 +561,13 @@ public class Main {
 
             new DirectClassFileConsumer(name, bytes, null).call(
                     new ClassParserTask(name, bytes).call());
+            batchSize += bytes.length;
+            if (args.batchBytes > 0 && batchSize >= args.batchBytes && !args.jarOutput
+                    && args.outName != null) {
+                rotateDexFile();
+            }
+        } catch (StopProcessing ex) {
+            throw ex;
         } catch (ParseException ex) {
             // handled in FileBytesConsumer
             throw ex;
@@ -1004,6 +1064,9 @@ public class Main {
         /** number of threads to run with */
         public int numThreads = 1;
 
+        /** if &gt; 0, start a new output dex after this many bytes of classes */
+        public long batchBytes = 0;
+
         /** Optional list containing inputs read in from a file. */
         private List<String> inputList = null;
 
@@ -1196,6 +1259,8 @@ public class Main {
                     localInfo = false;
                 } else if (parser.isArg(NUM_THREADS_OPTION + "=")) {
                     numThreads = Integer.parseInt(parser.getLastValue());
+                } else if (parser.isArg("--batch-bytes=")) {
+                    batchBytes = Long.parseLong(parser.getLastValue());
                 } else if (parser.isArg("--force-jumbo")) {
                     forceJumbo = true;
                 } else if(parser.isArg(INPUT_LIST_OPTION + "=")) {
