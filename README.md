@@ -7,6 +7,7 @@ build here, not upstream.
 - Download: see [Releases](../../releases) (debug-signed APK, same package name as the official app:
   it replaces any other J2ME Loader installed on the device).
 - Build steps, what was replaced and Dalvik pitfalls: [PORT-ANDROID-2.3.md](PORT-ANDROID-2.3.md).
+- Changes per release: [CHANGELOG-XPERIAPLAY.md](CHANGELOG-XPERIAPLAY.md).
 - Port branch: `xperiaplay`. `master` mirrors upstream.
 
 The upstream README follows.

@@ -35,6 +35,7 @@ Target: Sony Ericsson Xperia Play R800i (Android 2.3.4, Adreno 205, armv7).
 
 - **R8 optimization** → `VerifyError` ("invalid aput-object"). Hence `-dontoptimize` in `proguard-rules.pro`.
 - **Dalvik 2.3 cannot open a raw dex** (`dvmRawDexFileOpen` is a stub before 4.0: "unable to open DEX file", then `ClassNotFoundException` on the MIDlet class). `MicroLoader.loadMIDlet` wraps `converted.dex` as `classes.dex` in `code_cache/dex_src/<app>.jar`, like the `converted.jar` of 1.4.x. The optimized dex goes to `dex_opt/`.
+- **32 MB heap, any jar size**: `dx` runs inside the app and needs well over 28 MB for a 400 KB jar of classes (Wolfenstein RPG: `OutOfMemoryError`). The dexer splits its output: `--batch-bytes=N` writes the current dex once N bytes of classes went in and starts a new one (`converted.dex`, `converted2.dex`, ...). The installer uses 64 KB batches: Wolfenstein RPG converts in 12 MB (5 dex files, +6% size). The floor is the largest single class. `MicroLoader` wraps every part in its own jar and gives them all to the `DexClassLoader` (`:`-separated path). The installer empties `.tmp` first, so parts of a failed install never mix with the next one. Test: `./gradlew :dexlib:testDebugUnitTest` (`BatchBytesTest`).
 - **Newer interfaces on a class**: if a class implements a missing interface (e.g. `View.OnGenericMotionListener`, API 12), Dalvik refuses to link the **whole** class. `Canvas.ViewCallbacks` no longer implements it; a lambda guarded by `SDK_INT >= 12` replaces it.
 - **Transparent in-game menu**: on 2.3 the AppCompat menu panel (a separate translucent window) draws no background (`panelBackground` is ignored), so the text lands straight on the game. The list itself gets a white background: `panelMenuListTheme` → `Theme.AppTheme.CompactMenu` → white `android:listViewStyle`.
 - **`SparseIntArray.clone()` (API 14) and `removeAt()` (API 18)** crashed the key mapper. `KeyMapperActivity` uses a manual copy and `delete(keyAt(i))`.
@@ -52,8 +53,10 @@ Games built for landscape phones need a landscape size. Example: `DiamondRush320
 
 Verified on the Xperia Play:
 - startup, work folder creation, app list;
-- JAR install and conversion;
+- JAR install and conversion, including big jars (Wolfenstein RPG, 5 dex parts);
 - per-app settings, screen size presets;
-- running a game: Diamond Rush (320x240) starts, renders, in-game menu works.
+- games running at 320x240: Diamond Rush, Block Breaker Deluxe 1.5, Wolfenstein RPG; in-game menu.
 
-Not tested yet: key mapper (crash fixed, not rechecked on device), Xperia Play gamepad keys, sound (OpenSL ES, EAS/TSF), 3D (m3g, micro3d), camera, Bluetooth, backup/restore, other games.
+Not checked in depth: key mapper (crash fixed), Xperia Play gamepad keys, sound (OpenSL ES, EAS/TSF), 3D (m3g, micro3d), camera, Bluetooth, backup/restore.
+
+See [CHANGELOG-XPERIAPLAY.md](CHANGELOG-XPERIAPLAY.md) for the releases.
