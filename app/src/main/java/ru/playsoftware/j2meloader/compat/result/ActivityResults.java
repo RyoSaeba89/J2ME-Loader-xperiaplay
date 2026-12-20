@@ -17,6 +17,8 @@ package ru.playsoftware.j2meloader.compat.result;
 
 import android.content.Context;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.SparseArray;
 
 /**
@@ -47,7 +49,8 @@ public class ActivityResults {
 			Context context = host.getContext();
 			O sync = contract.getSynchronousResult(context, input);
 			if (sync != null) {
-				callback.onActivityResult(sync);
+				// posted like AndroidX: callers launch from onCreate before their fields are set
+				new Handler(Looper.getMainLooper()).post(() -> callback.onActivityResult(sync));
 				return;
 			}
 			host.startActivityForResult(contract.createIntent(context, input), code);
