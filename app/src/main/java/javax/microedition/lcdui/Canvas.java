@@ -593,7 +593,8 @@ public abstract class Canvas extends Displayable {
 			innerView.setOnTouchListener(callback);
 			innerView.setOnKeyListener(callback);
 			if (android.os.Build.VERSION.SDK_INT >= 12) {
-				innerView.setOnGenericMotionListener(callback);
+				// API 12 interface: kept off ViewCallbacks, or Dalvik 2.3 fails to link the whole class
+				innerView.setOnGenericMotionListener((v, e) -> handleGamepadMotionEvent(e));
 			}
 			innerView.setFocusableInTouchMode(true);
 			layout.addView(innerView);
@@ -1048,7 +1049,7 @@ public abstract class Canvas extends Displayable {
 	}
 
 	private class ViewCallbacks implements View.OnTouchListener, SurfaceHolder.Callback,
-			View.OnKeyListener, View.OnGenericMotionListener {
+			View.OnKeyListener {
 		private final View mView;
 		OverlayView overlayView;
 
@@ -1229,11 +1230,6 @@ public abstract class Canvas extends Displayable {
 					return false;
 			}
 			return true;
-		}
-
-		@Override
-		public boolean onGenericMotion(View view, MotionEvent motionEvent) {
-			return handleGamepadMotionEvent(motionEvent);
 		}
 
 		@Override
