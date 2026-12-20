@@ -26,13 +26,12 @@ import android.os.Bundle;
 import android.view.ViewConfiguration;
 import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.annotation.Nullable;
-import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AlertDialog;
-import androidx.core.app.ActivityCompat;
-import androidx.lifecycle.ViewModelProvider;
-import androidx.preference.PreferenceManager;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultLauncher;
+import android.support.annotation.Nullable;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultContracts;
+import android.support.v7.app.AlertDialog;
+import android.support.v4.app.ActivityCompat;
+import android.support.v7.preference.PreferenceManager;
 
 import java.io.File;
 import java.util.Map;
@@ -69,7 +68,7 @@ public class MainActivity extends BaseActivity {
 		if (FileUtils.isExternalStorageLegacy()) {
 			permissionsLauncher.launch(STORAGE_PERMISSIONS);
 		}
-		appListModel = new ViewModelProvider(this).get(AppListModel.class);
+		appListModel = AppListModel.get();
 		if (savedInstanceState == null) {
 			Intent intent = getIntent();
 			Uri uri = null;
@@ -91,6 +90,15 @@ public class MainActivity extends BaseActivity {
 			preferences.edit().putBoolean(PREF_STORAGE_WARNING_SHOWN, true).apply();
 		}
 		setVolumeControlStream(AudioManager.STREAM_MUSIC);
+	}
+
+	@Override
+	public void onBackPressed() {
+		android.support.v4.app.Fragment f = getSupportFragmentManager().findFragmentById(R.id.container);
+		if (f instanceof AppsListFragment && ((AppsListFragment) f).handleBackPressed()) {
+			return;
+		}
+		super.onBackPressed();
 	}
 
 	private void checkAndCreateDirs() {

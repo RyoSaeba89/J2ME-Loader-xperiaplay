@@ -19,7 +19,7 @@ package ru.woesss.j2me.micro3d;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 
-import androidx.preference.PreferenceManager;
+import android.support.v7.preference.PreferenceManager;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;

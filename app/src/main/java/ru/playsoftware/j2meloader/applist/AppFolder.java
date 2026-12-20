@@ -16,17 +16,10 @@
 
 package ru.playsoftware.j2meloader.applist;
 
-import androidx.annotation.NonNull;
-import androidx.room.ColumnInfo;
-import androidx.room.Entity;
-import androidx.room.Index;
-import androidx.room.PrimaryKey;
+import android.support.annotation.NonNull;
 
-@Entity(tableName = "folders", indices = {@Index(value = {"parentId", "name"}, unique = true)})
 public class AppFolder implements AppListEntry {
-	@PrimaryKey(autoGenerate = true)
 	private int id;
-	@ColumnInfo(defaultValue = "0")
 	private int parentId;
 	@NonNull
 	private String name;

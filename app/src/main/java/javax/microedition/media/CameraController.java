@@ -16,135 +16,137 @@
 
 package javax.microedition.media;
 
-import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.ImageFormat;
-import android.graphics.Matrix;
-import android.os.Build;
-import android.util.Size;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
-import androidx.camera.core.CameraSelector;
-import androidx.camera.core.ImageAnalysis;
-import androidx.camera.core.ImageCapture;
-import androidx.camera.core.ImageCaptureException;
-import androidx.camera.core.ImageProxy;
-import androidx.camera.core.Preview;
-import androidx.camera.core.UseCase;
-import androidx.camera.core.resolutionselector.ResolutionSelector;
-import androidx.camera.core.resolutionselector.ResolutionStrategy;
-import androidx.camera.lifecycle.ProcessCameraProvider;
-import androidx.camera.view.PreviewView;
-import androidx.core.content.ContextCompat;
-import androidx.lifecycle.LifecycleOwner;
-
-import com.google.common.util.concurrent.ListenableFuture;
+import android.graphics.Rect;
+import android.graphics.YuvImage;
+import android.hardware.Camera;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.List;
 
-import javax.microedition.util.ContextHolder;
-
+/** Camera capture on the pre-Lollipop android.hardware.Camera API (Android 2.3 port). */
+@SuppressWarnings("deprecation")
 public class CameraController {
-	private static final Size FRAME_SIZE = new Size(640, 480);
+	private static final int FRAME_WIDTH = 640;
+	private static final int FRAME_HEIGHT = 480;
 
 	public interface FrameListener {
 		void onFrame(Bitmap frame);
 	}
 
-	private ListenableFuture<ProcessCameraProvider> cameraProviderFuture;
-	private ProcessCameraProvider cameraProvider;
-	private ImageCapture imageCapture;
+	private final Handler handler = new Handler(Looper.getMainLooper());
+	private Camera camera;
 	private FrameListener frameListener;
-	private int sourceWidth = FRAME_SIZE.getWidth();
-	private int sourceHeight = FRAME_SIZE.getHeight();
-	private byte[] pixels;
+	private int sourceWidth = FRAME_WIDTH;
+	private int sourceHeight = FRAME_HEIGHT;
 	private byte[] snapshot;
+	private boolean snapshotDone;
 	private final Object monitor = new Object();
-	private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
-		Thread thread = new Thread(r, "MidletCameraExecutor");
-		thread.setDaemon(true);
-		return thread;
-	});
 
-	public void setUp(PreviewView view) {
-		Preview preview = new Preview.Builder()
-				.build();
-		preview.setSurfaceProvider(view.getSurfaceProvider());
-		bind(preview);
+	public void setUp(SurfaceView view) {
+		SurfaceHolder holder = view.getHolder();
+		holder.setType(SurfaceHolder.SURFACE_TYPE_PUSH_BUFFERS); // required before Android 3.0
+		holder.addCallback(new SurfaceHolder.Callback() {
+			@Override
+			public void surfaceCreated(SurfaceHolder holder) {
+				open(holder);
+			}
+
+			@Override
+			public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {}
+
+			@Override
+			public void surfaceDestroyed(SurfaceHolder holder) {
+				tearDown();
+			}
+		});
 	}
 
 	public void setUp(FrameListener listener) {
-		frameListener = listener;
-
-		ImageAnalysis analysis = new ImageAnalysis.Builder()
-				.setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
-				.setResolutionSelector(new ResolutionSelector.Builder()
-						.setResolutionStrategy(new ResolutionStrategy(FRAME_SIZE,
-								ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER))
-						.build())
-				.setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-				.build();
-		analysis.setAnalyzer(executor, this::analyze);
-		bind(analysis);
+		synchronized (this) {
+			frameListener = listener;
+		}
+		handler.post(() -> open(null));
 	}
 
-	private void bind(UseCase useCase) {
-		Context context = ContextHolder.getActivity();
-
-		if (cameraProviderFuture == null) {
-			cameraProviderFuture = ProcessCameraProvider.getInstance(context);
-			cameraProviderFuture.addListener(() -> {
-				try {
-					cameraProvider = cameraProviderFuture.get();
-				} catch (ExecutionException | InterruptedException e) {
-					e.printStackTrace();
-				} finally {
-					cameraProviderFuture = null;
+	private synchronized void open(SurfaceHolder holder) {
+		try {
+			if (camera == null) {
+				camera = Camera.open();
+				if (camera == null) {
+					return; // no back camera
 				}
-
-				CameraSelector cameraSelector = new CameraSelector.Builder()
-						.requireLensFacing(CameraSelector.LENS_FACING_BACK)
-						.build();
-				imageCapture = new ImageCapture.Builder()
-						.setResolutionSelector(new ResolutionSelector.Builder()
-								.setResolutionStrategy(new ResolutionStrategy(FRAME_SIZE,
-										ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER))
-								.build())
-						.build();
-
-				cameraProvider.unbindAll();
-				cameraProvider.bindToLifecycle((LifecycleOwner) context, cameraSelector, imageCapture, useCase);
-			}, ContextCompat.getMainExecutor(context));
+				Camera.Parameters params = camera.getParameters();
+				Camera.Size size = closestLower(params.getSupportedPreviewSizes());
+				if (size != null) {
+					params.setPreviewSize(size.width, size.height);
+				}
+				Camera.Size pic = closestLower(params.getSupportedPictureSizes());
+				if (pic != null) {
+					params.setPictureSize(pic.width, pic.height);
+				}
+				params.setPictureFormat(ImageFormat.JPEG);
+				camera.setParameters(params);
+				Camera.Size actual = camera.getParameters().getPreviewSize();
+				sourceWidth = actual.width;
+				sourceHeight = actual.height;
+			}
+			if (holder != null) {
+				camera.setPreviewDisplay(holder);
+			}
+			if (frameListener != null) {
+				camera.setPreviewCallback(this::onPreviewFrame);
+			}
+			camera.startPreview();
+		} catch (IOException | RuntimeException e) {
+			e.printStackTrace();
+			releaseCamera();
 		}
 	}
 
-	private void analyze(@NonNull ImageProxy image) {
+	private static Camera.Size closestLower(List<Camera.Size> sizes) {
+		Camera.Size best = null;
+		if (sizes == null) {
+			return null;
+		}
+		for (Camera.Size s : sizes) {
+			if (s.width <= FRAME_WIDTH && s.height <= FRAME_HEIGHT
+					&& (best == null || s.width * s.height > best.width * best.height)) {
+				best = s;
+			}
+		}
+		return best != null ? best : sizes.get(0);
+	}
+
+	private void onPreviewFrame(byte[] data, Camera cam) {
 		FrameListener listener;
 		synchronized (this) {
 			listener = frameListener;
 		}
-		if (listener == null) {
-			image.close();
+		if (listener == null || data == null) {
 			return;
 		}
-		try {
-			Bitmap frame = toFrameBitmap(image);
-			if (frame != null) {
-				sourceWidth = frame.getWidth();
-				sourceHeight = frame.getHeight();
-				listener.onFrame(frame);
-			}
-		} finally {
-			image.close();
+		Bitmap frame = decodeNv21(data, sourceWidth, sourceHeight, 80);
+		if (frame != null) {
+			listener.onFrame(frame);
 		}
+	}
+
+	private static Bitmap decodeNv21(byte[] data, int width, int height, int quality) {
+		YuvImage yuv = new YuvImage(data, ImageFormat.NV21, width, height, null);
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		if (!yuv.compressToJpeg(new Rect(0, 0, width, height), quality, out)) {
+			return null;
+		}
+		byte[] jpeg = out.toByteArray();
+		return BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
 	}
 
 	public int getSourceWidth() {
@@ -156,118 +158,83 @@ public class CameraController {
 	}
 
 	public byte[] getSnapshot(String imageType) {
-		imageCapture.takePicture(executor, new ImageCapture.OnImageCapturedCallback() {
-			@Override
-			public void onCaptureSuccess(@NonNull ImageProxy image) {
-				snapshot = toSnapshot(image, imageType);
-
-				synchronized (monitor) {
-					monitor.notifyAll();
-				}
+		synchronized (monitor) {
+			snapshot = null;
+			snapshotDone = false;
+		}
+		handler.post(() -> {
+			Camera cam;
+			synchronized (this) {
+				cam = camera;
 			}
-
-			@Override
-			public void onError(@NonNull ImageCaptureException exception) {
-				snapshot = null;
-				synchronized (monitor) {
-					monitor.notifyAll();
-				}
+			if (cam == null) {
+				finishSnapshot(null);
+				return;
+			}
+			try {
+				cam.takePicture(null, null, (data, c) -> {
+					finishSnapshot(data == null ? null : toSnapshot(data, imageType));
+					try {
+						c.startPreview(); // preview stops after takePicture
+					} catch (RuntimeException e) {
+						e.printStackTrace();
+					}
+				});
+			} catch (RuntimeException e) {
+				e.printStackTrace();
+				finishSnapshot(null);
 			}
 		});
 		synchronized (monitor) {
-			try {
-				monitor.wait();
-			} catch (InterruptedException e) {
-				e.printStackTrace();
+			while (!snapshotDone) {
+				try {
+					monitor.wait();
+				} catch (InterruptedException e) {
+					e.printStackTrace();
+					break;
+				}
 			}
+			return snapshot;
 		}
-		return snapshot;
 	}
 
-	private Bitmap toFrameBitmap(ImageProxy image) {
-		ImageProxy.PlaneProxy plane = image.getPlanes()[0];
-		int width = image.getWidth();
-		int height = image.getHeight();
-		int rowStride = plane.getRowStride();
-		int rowSize = width * 4;
-		int size = rowSize * height;
-		ByteBuffer buffer = plane.getBuffer();
-		if (pixels == null || pixels.length < size) {
-			pixels = new byte[size];
+	private void finishSnapshot(byte[] data) {
+		synchronized (monitor) {
+			snapshot = data;
+			snapshotDone = true;
+			monitor.notifyAll();
 		}
-		if (rowStride == rowSize) {
-			buffer.get(pixels, 0, size);
-		} else {
-			for (int row = 0; row < height; row++) {
-				buffer.position(row * rowStride);
-				buffer.get(pixels, row * rowSize, rowSize);
-			}
-		}
-		Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-		bmp.copyPixelsFromBuffer(ByteBuffer.wrap(pixels, 0, size));
-		try {
-			bmp = rotateImageIfRequired(bmp, image.getImageInfo().getRotationDegrees());
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		return bmp;
 	}
 
-	@Nullable
-	private byte[] toSnapshot(ImageProxy image, String imageType) {
-		if (image.getFormat() != ImageFormat.JPEG) {
-			return null;
+	private static byte[] toSnapshot(byte[] jpegData, String imageType) {
+		if (isJpeg(imageType)) {
+			return jpegData;
 		}
-		ByteBuffer buffer = image.getPlanes()[0].getBuffer();
-		byte[] data = new byte[buffer.remaining()];
-		buffer.get(data);
-		boolean jpeg = isJpeg(imageType);
-		Bitmap bmp = BitmapFactory.decodeByteArray(data, 0, data.length);
+		Bitmap bmp = BitmapFactory.decodeByteArray(jpegData, 0, jpegData.length);
 		if (bmp == null) {
 			return null;
 		}
-		try {
-			bmp = rotateImageIfRequired(bmp, image.getImageInfo().getRotationDegrees());
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
 		ByteArrayOutputStream stream = new ByteArrayOutputStream();
-		Bitmap.CompressFormat format = jpeg ? Bitmap.CompressFormat.JPEG : Bitmap.CompressFormat.PNG;
-		if (!bmp.compress(format, 90, stream)) {
-			bmp.recycle();
-			return null;
-		}
+		boolean ok = bmp.compress(Bitmap.CompressFormat.PNG, 90, stream);
 		bmp.recycle();
-		return stream.toByteArray();
+		return ok ? stream.toByteArray() : null;
 	}
 
 	private static boolean isJpeg(String imageType) {
 		return imageType != null && (imageType.contains("jpeg") || imageType.contains("jpg"));
 	}
 
-	private Bitmap rotateImageIfRequired(Bitmap img, int orientation) throws IOException {
-		return switch (orientation) {
-			case 90 -> rotateImage(img, 90);
-			case 180 -> rotateImage(img, 180);
-			case 270 -> rotateImage(img, 270);
-			default -> img;
-		};
-	}
-
-	private Bitmap rotateImage(Bitmap img, int degree) {
-		Matrix matrix = new Matrix();
-		matrix.postRotate(degree);
-		Bitmap rotatedImg = Bitmap.createBitmap(img, 0, 0, img.getWidth(), img.getHeight(), matrix, false);
-		img.recycle();
-		return rotatedImg;
+	private synchronized void releaseCamera() {
+		if (camera != null) {
+			camera.setPreviewCallback(null);
+			camera.stopPreview();
+			camera.release();
+			camera = null;
+		}
 	}
 
 	public synchronized void tearDown() {
 		frameListener = null;
-		ProcessCameraProvider provider = cameraProvider;
-		Context context = ContextHolder.getActivity();
-		if (provider != null && context != null) {
-			ContextCompat.getMainExecutor(context).execute(provider::unbindAll);
-		}
+		handler.post(this::releaseCamera);
 	}
 }

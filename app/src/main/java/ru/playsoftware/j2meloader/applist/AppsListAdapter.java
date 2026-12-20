@@ -27,12 +27,12 @@ import android.widget.Filterable;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.appcompat.content.res.AppCompatResources;
-import androidx.recyclerview.widget.DiffUtil;
-import androidx.recyclerview.widget.ListAdapter;
-import androidx.recyclerview.widget.RecyclerView;
+import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
+import android.support.v7.content.res.AppCompatResources;
+import ru.playsoftware.j2meloader.compat.recyclerview.DiffUtil;
+import ru.playsoftware.j2meloader.compat.recyclerview.ListAdapter;
+import android.support.v7.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -103,10 +103,14 @@ class AppsListAdapter extends ListAdapter<AppListEntry, AppsListAdapter.AppViewH
 		LayoutInflater inflater = LayoutInflater.from(parent.getContext());
 		if (viewType == LAYOUT_TYPE_GRID) {
 			ListRowGridJarBinding binding = ListRowGridJarBinding.inflate(inflater, parent, false);
-			return new AppViewHolder(binding, contextMenuListener);
+			AppViewHolder holder = new AppViewHolder(binding, contextMenuListener);
+			holder.adapter = this;
+			return holder;
 		} else {
 			ListRowJarBinding binding = ListRowJarBinding.inflate(inflater, parent, false);
-			return new AppListViewHolder(binding, contextMenuListener);
+			AppViewHolder holder = new AppListViewHolder(binding, contextMenuListener);
+			holder.adapter = this;
+			return holder;
 		}
 	}
 
@@ -267,6 +271,7 @@ class AppsListAdapter extends ListAdapter<AppListEntry, AppsListAdapter.AppViewH
 	}
 
 	static class AppViewHolder extends RecyclerView.ViewHolder {
+		AppsListAdapter adapter; // getBindingAdapter() needs recyclerview 1.2
 		private final ImageView icon;
 		private final TextView name;
 		private final Drawable normalBackground;
@@ -290,7 +295,7 @@ class AppsListAdapter extends ListAdapter<AppListEntry, AppsListAdapter.AppViewH
 					R.drawable.bg_app_item_selected);
 
 			itemView.setOnClickListener(v -> {
-				AppsListAdapter adapter = (AppsListAdapter) getBindingAdapter();
+				AppsListAdapter adapter = this.adapter;
 				if (adapter == null) {
 					return;
 				}

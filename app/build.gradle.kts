@@ -6,14 +6,12 @@ import java.util.jar.Manifest
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.room)
 }
 
 var midletArchivesBaseName = ""
 
 android {
     compileSdk = libs.versions.compileSdk.get().toInt()
-    ndkVersion = libs.versions.ndk.get()
     namespace = "ru.playsoftware.j2meloader"
 
     defaultConfig {
@@ -24,7 +22,6 @@ android {
         versionName = "1.9.1"
         resValue("string", "app_name", rootProject.name)
         vectorDrawables.useSupportLibrary = true
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     @Suppress("UnstableApiUsage")
@@ -137,11 +134,10 @@ android {
         }
     }
 
-    externalNativeBuild {
-        ndkBuild {
-            path = file("src/main/cpp/Android.mk")
-        }
-    }
+    // native libs are built with NDK r15c (last NDK able to target API 9): see build-native.sh
+    sourceSets["main"].jniLibs.directories.add("build/native/libs")
+
+    tasks.withType<JavaCompile>().configureEach { options.compilerArgs.addAll(listOf("-Xmaxerrs", "5000")) }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -150,7 +146,6 @@ android {
 
     buildFeatures {
         viewBinding = true
-        prefab = true
         buildConfig = true
         resValues = true
     }
@@ -199,28 +194,22 @@ fun getMidletManifestProperties(manifestFile: File): Attributes {
     return manifest.mainAttributes
 }
 
-room {
-    schemaDirectory("$projectDir/schemas")
-}
 
 dependencies {
     implementation(project(":dexlib"))
 
-    // Android Jetpack
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.rxjava2)
-    annotationProcessor(libs.androidx.room.compiler)
-    implementation(libs.androidx.constraintlayout)
-    implementation(libs.androidx.activity)
-    implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.recyclerview)
-    implementation(libs.material)
-    implementation(libs.androidx.preference)
+    // Android Support Library
+    implementation(libs.support.appcompat)
+    implementation(libs.support.v4)
+    implementation(libs.support.design)
+    implementation(libs.support.preference)
+    implementation(libs.support.recyclerview)
+    implementation(libs.support.annotations)
+    implementation(libs.constraintlayout)
 
     // Networking && APIs
     implementation(libs.volley)
     implementation(libs.gson)
-    implementation(libs.guava)
 
     // Threads, Streams and Archives
     implementation(libs.rxandroid)
@@ -228,20 +217,10 @@ dependencies {
 
     // Audio/Video/Graphics
     implementation(libs.pngj)
-    implementation(libs.ffmpeg.kit)
-    implementation(libs.oboe)
-    implementation(libs.bundles.camerax)
 
     // Android UI
     implementation(libs.filepicker)
     implementation(libs.ambilwarna)
 
-    // Testing && CrashReports
-    androidTestImplementation(libs.bundles.android.testing)
     testImplementation(libs.junit)
-    implementation(libs.acra.dialog)
-
-    annotationProcessor(libs.kotlin.metadata.jvm)
-    compileOnly(libs.auto.service.annotations)
-    annotationProcessor(libs.auto.service)
 }

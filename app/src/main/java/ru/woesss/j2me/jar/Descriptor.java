@@ -19,7 +19,7 @@ package ru.woesss.j2me.jar;
 import android.content.Context;
 import android.text.SpannableStringBuilder;
 
-import androidx.annotation.Nullable;
+import android.support.annotation.Nullable;
 
 import java.io.File;
 import java.io.FileOutputStream;

@@ -23,9 +23,9 @@ import android.text.method.ScrollingMovementMethod;
 import android.text.util.Linkify;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
-import androidx.fragment.app.DialogFragment;
+import android.support.annotation.NonNull;
+import android.support.v7.app.AlertDialog;
+import android.support.v4.app.DialogFragment;
 import ru.playsoftware.j2meloader.BuildConfig;
 import ru.playsoftware.j2meloader.R;
 
@@ -51,17 +51,17 @@ public class AboutDialogFragment extends DialogFragment {
 		int paddingHorizontal = (int) (density * 20);
 		int paddingVertical = (int) (density * 14);
 		tv.setPadding(paddingHorizontal, paddingVertical, paddingHorizontal, 0);
-		AlertDialog.Builder builder = new AlertDialog.Builder(requireActivity());
+		AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
 		builder.setTitle(R.string.app_name)
 				.setIcon(R.mipmap.ic_launcher)
 				.setView(tv)
 				.setPositiveButton(R.string.licenses, (dialog, which) -> {
 					LicensesDialogFragment licensesDialogFragment = new LicensesDialogFragment();
-					licensesDialogFragment.show(getParentFragmentManager(), "licenses");
+					licensesDialogFragment.show(getFragmentManager(), "licenses");
 				})
 				.setNeutralButton(R.string.more, (dialog, which) -> {
 					InfoDialogFragment infoDialogFragment = new InfoDialogFragment();
-					infoDialogFragment.show(getParentFragmentManager(), "more");
+					infoDialogFragment.show(getFragmentManager(), "more");
 				});
 		return builder.create();
 	}

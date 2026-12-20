@@ -22,9 +22,8 @@ import android.os.Environment;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
-import androidx.activity.OnBackPressedCallback;
-import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
+import android.support.annotation.NonNull;
+import android.support.v7.widget.RecyclerView;
 
 import com.nononsenseapps.filepicker.FilePickerFragment;
 import com.nononsenseapps.filepicker.LogicHandler;
@@ -46,17 +45,7 @@ public class FilteredFilePickerFragment extends FilePickerFragment {
 		if (history.empty()) {
 			history.push(Environment.getExternalStorageDirectory());
 		}
-		requireActivity().getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-			@Override
-			public void handleOnBackPressed() {
-				if (isBackTop()) {
-					setEnabled(false);
-					requireActivity().onBackPressed();
-				} else {
-					goBack();
-				}
-			}
-		});
+		// back key: FilteredFilePickerActivity.onBackPressed()
 	}
 
 	@NonNull
@@ -102,11 +91,11 @@ public class FilteredFilePickerFragment extends FilePickerFragment {
 		super.goToDir(file);
 	}
 
-	private boolean isBackTop() {
+	boolean isBackTop() {
 		return history.empty();
 	}
 
-	private void goBack() {
+	void goBack() {
 		File last = history.pop();
 		super.goToDir(last);
 	}

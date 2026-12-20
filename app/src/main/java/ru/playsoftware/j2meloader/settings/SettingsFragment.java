@@ -17,6 +17,9 @@
 
 package ru.playsoftware.j2meloader.settings;
 
+import ru.playsoftware.j2meloader.compat.result.ActivityResultCallback;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultContract;
+import ru.playsoftware.j2meloader.compat.result.ActivityResults;
 import static ru.playsoftware.j2meloader.util.Constants.PREF_ADD_CUTOUT_AREA;
 import static ru.playsoftware.j2meloader.util.Constants.PREF_EMULATOR_DIR;
 
@@ -31,13 +34,12 @@ import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.util.Log;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatDelegate;
-import androidx.core.os.LocaleListCompat;
-import androidx.preference.ListPreference;
-import androidx.preference.Preference;
-import androidx.preference.PreferenceFragmentCompat;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultLauncher;
+import android.support.v7.app.AlertDialog;
+import android.support.v7.app.AppCompatDelegate;
+import android.support.v7.preference.ListPreference;
+import android.support.v7.preference.Preference;
+import android.support.v7.preference.PreferenceFragmentCompat;
 
 import org.xmlpull.v1.XmlPullParser;
 
@@ -53,6 +55,17 @@ import ru.playsoftware.j2meloader.util.FileUtils;
 import ru.playsoftware.j2meloader.util.PickDirResultContract;
 
 public class SettingsFragment extends PreferenceFragmentCompat {
+	private final ActivityResults results = new ActivityResults(new ActivityResults.Host() {
+		@Override
+		public Context getContext() {
+			return getActivity();
+		}
+
+		@Override
+		public void startActivityForResult(Intent intent, int requestCode) {
+			SettingsFragment.this.startActivityForResult(intent, requestCode);
+		}
+	});
 	private static final String TAG = "SettingsFragment";
 
 	private Preference prefFolder;
@@ -64,9 +77,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 	public void onCreatePreferences(Bundle bundle, String s) {
 		addPreferencesFromResource(R.xml.preferences);
 		initLanguages();
-		findPreference("pref_default_settings").setIntent(new Intent(requireActivity(), ProfilesActivity.class));
+		findPreference("pref_default_settings").setIntent(new Intent(getActivity(), ProfilesActivity.class));
 		findPreference("pref_backup").setOnPreferenceClickListener(preference -> {
-			Intent intent = new Intent(requireActivity(), BackupActivity.class);
+			Intent intent = new Intent(getActivity(), BackupActivity.class);
 			startActivity(intent);
 			return true;
 		});
@@ -85,48 +98,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 		}
 	}
 
+	// per-app language needs AppCompat 1.6 (API 14+): Android 2.3 follows the system language
 	private void initLanguages() {
-		ListPreference prefLanguage = findPreference("pref_language");
-		if (prefLanguage == null) {
-			return;
+		Preference prefLanguage = findPreference("pref_language");
+		if (prefLanguage != null) {
+			prefLanguage.setVisible(false);
 		}
-		Context context = requireContext();
-		List<String> tags = new ArrayList<>();
-		tags.add("");
-		@SuppressLint("DiscouragedApi")
-		int id = context.getResources()
-				.getIdentifier("_generated_res_locale_config", "xml", context.getPackageName());
-		try (XmlResourceParser parser = context.getResources().getXml(id)) {
-			for (int type = parser.next(); type != XmlPullParser.END_DOCUMENT; type = parser.next()) {
-				if (type != XmlPullParser.START_TAG || !"locale".equals(parser.getName())) {
-					continue;
-				}
-				for (int i = 0; i < parser.getAttributeCount(); i++) {
-					if ("name".equals(parser.getAttributeName(i))) {
-						tags.add(parser.getAttributeValue(i));
-						break;
-					}
-				}
-			}
-		} catch (Exception e) {
-			Log.e(TAG, "initLanguages: ", e);
-		}
-		String[] languageTags = tags.toArray(new String[0]);
-		String[] languageNames = new String[languageTags.length];
-		languageNames[0] = context.getString(R.string.pref_theme_system);
-		for (int i = 1; i < languageTags.length; i++) {
-			Locale locale = Locale.forLanguageTag(languageTags[i]);
-			languageNames[i] = locale.getDisplayName(locale);
-		}
-		prefLanguage.setEntryValues(languageTags);
-		prefLanguage.setEntries(languageNames);
-		LocaleListCompat locales = AppCompatDelegate.getApplicationLocales();
-		Locale locale = locales.isEmpty() ? null : locales.get(0);
-		prefLanguage.setValue(locale == null ? "" : locale.toLanguageTag());
-		prefLanguage.setOnPreferenceChangeListener((preference, value) -> {
-			AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags((String) value));
-			return true;
-		});
 	}
 
 	private void openPicker() {
@@ -161,7 +138,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 	}
 
 	private Intent getFileManagerIntentOnDocumentProvider(String action) {
-		String authority = requireContext().getPackageName() + ".documentProvider";
+		String authority = getContext().getPackageName() + ".documentProvider";
 		String root = new File(Config.getEmulatorDir()).getAbsolutePath();
 		Intent intent = new Intent(action);
 		intent.addCategory(Intent.CATEGORY_DEFAULT);
@@ -178,7 +155,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 		File file = new File(uri.getPath());
 		String path = file.getAbsolutePath();
 		if (!FileUtils.initWorkDir(file)) {
-			new AlertDialog.Builder(requireActivity())
+			new AlertDialog.Builder(getActivity())
 					.setTitle(R.string.error)
 					.setCancelable(false)
 					.setMessage(getString(R.string.create_apps_dir_failed, path))
@@ -191,5 +168,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 				.putString(PREF_EMULATOR_DIR, path)
 				.apply();
 		prefFolder.setSummary(path);
+	}
+
+	private <I, O> ActivityResultLauncher<I> registerForActivityResult(
+			ActivityResultContract<I, O> contract, ActivityResultCallback<O> callback) {
+		return results.register(contract, callback);
+	}
+
+	@Override
+	public void onActivityResult(int requestCode, int resultCode, Intent data) {
+		if (!results.dispatch(requestCode, resultCode, data)) {
+			super.onActivityResult(requestCode, resultCode, data);
+		}
 	}
 }

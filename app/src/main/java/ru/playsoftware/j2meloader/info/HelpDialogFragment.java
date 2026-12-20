@@ -23,9 +23,9 @@ import android.text.Html;
 import android.text.method.LinkMovementMethod;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
-import androidx.fragment.app.DialogFragment;
+import android.support.annotation.NonNull;
+import android.support.v7.app.AlertDialog;
+import android.support.v4.app.DialogFragment;
 
 import ru.playsoftware.j2meloader.R;
 
@@ -33,7 +33,7 @@ public class HelpDialogFragment extends DialogFragment {
 	@NonNull
 	@Override
 	public Dialog onCreateDialog(Bundle savedInstanceState) {
-		Activity activity = requireActivity();
+		Activity activity = getActivity();
 		TextView tv = new TextView(activity);
 		tv.setMovementMethod(LinkMovementMethod.getInstance());
 		tv.setText(Html.fromHtml(getString(R.string.help_message)));

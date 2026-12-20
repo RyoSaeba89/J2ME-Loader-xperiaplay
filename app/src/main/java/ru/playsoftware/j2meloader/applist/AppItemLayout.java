@@ -20,9 +20,9 @@ import android.content.Context;
 import android.util.AttributeSet;
 import android.view.ContextMenu;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.appcompat.widget.LinearLayoutCompat;
+import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
+import android.support.v7.widget.LinearLayoutCompat;
 
 public class AppItemLayout extends LinearLayoutCompat {
 	private EntryMenuInfo menuInfo;

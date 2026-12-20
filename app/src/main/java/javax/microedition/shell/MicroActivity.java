@@ -52,25 +52,16 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
-import androidx.activity.SystemBarStyle;
-import androidx.annotation.NonNull;
-import androidx.annotation.StringRes;
-import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
-import androidx.appcompat.widget.AppCompatCheckBox;
-import androidx.core.content.ContextCompat;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
-import androidx.preference.PreferenceManager;
+import android.support.annotation.NonNull;
+import android.support.annotation.StringRes;
+import android.support.v7.app.ActionBar;
+import android.support.v7.app.AlertDialog;
+import android.support.v7.app.AppCompatActivity;
+import android.support.v7.app.AppCompatDelegate;
+import android.support.v7.widget.AppCompatCheckBox;
+import android.support.v4.content.ContextCompat;
+import android.support.v7.preference.PreferenceManager;
 
-import org.acra.ACRA;
-import org.acra.ErrorReporter;
 
 import java.io.File;
 import java.io.IOException;
@@ -294,14 +285,6 @@ public class MicroActivity extends AppCompatActivity {
 				.setTitle(R.string.select_dialog_title)
 				.setItems(names, (d, n) -> {
 					String clazz = classes[n];
-					ErrorReporter errorReporter = ACRA.getErrorReporter();
-					String report = errorReporter.getCustomData(Constants.KEY_APPCENTER_ATTACHMENT);
-					StringBuilder sb = new StringBuilder();
-					if (report != null) {
-						sb.append(report).append("\n");
-					}
-					sb.append("Begin app: ").append(names[n]).append(", ").append(clazz);
-					errorReporter.putCustomData(Constants.KEY_APPCENTER_ATTACHMENT, sb.toString());
 					MidletThread.create(microLoader, clazz);
 					MidletThread.resumeApp();
 				})
@@ -323,72 +306,34 @@ public class MicroActivity extends AppCompatActivity {
 	}
 
 	private int getToolBarHeight() {
-		int[] attrs = new int[]{androidx.appcompat.R.attr.actionBarSize};
+		int[] attrs = new int[]{android.support.v7.appcompat.R.attr.actionBarSize};
 		TypedArray ta = obtainStyledAttributes(attrs);
 		int toolBarHeight = ta.getDimensionPixelSize(0, -1);
 		ta.recycle();
 		return toolBarHeight;
 	}
 
+	// Android 2.3: no window insets, the status bar is toggled with FLAG_FULLSCREEN
 	private void setupInsets() {
-		EdgeToEdge.enable(
-				this,
-				SystemBarStyle.dark(ContextCompat.getColor(this, R.color.primary)),
-				SystemBarStyle.dark(Color.BLACK)
-		);
-
-		ViewCompat.setOnApplyWindowInsetsListener(binding.midletFrame, (v, windowInsets) -> {
-			boolean canvas = current instanceof Canvas;
-			int typeMask = 0;
-			if (statusBarEnabled || !canvas) {
-				typeMask |= WindowInsetsCompat.Type.statusBars();
-			}
-			if (!canvas) {
-				typeMask |= WindowInsetsCompat.Type.navigationBars();
-			}
-			if (!cutoutsEnabled) {
-				typeMask |= WindowInsetsCompat.Type.displayCutout();
-			}
-			Insets insets = windowInsets.getInsets(typeMask);
-			statusBarInset = insets.top;
-
-			ViewGroup.LayoutParams params = binding.statusbarView.getLayoutParams();
-			params.height = insets.top;
-			binding.statusbarView.setLayoutParams(params);
-
-			v.setPadding(insets.left, 0, insets.right, insets.bottom);
-			updateOverlayLocation();
-			return WindowInsetsCompat.CONSUMED;
-		});
+		statusBarInset = 0;
+		ViewGroup.LayoutParams params = binding.statusbarView.getLayoutParams();
+		params.height = 0;
+		binding.statusbarView.setLayoutParams(params);
+		updateOverlayLocation();
 	}
 
 	private void updateOverlayLocation() {
 		binding.overlayView.setLocation(0, statusBarInset + toolbarHeight);
 	}
 
-	private WindowInsetsControllerCompat getWindowInsetsController() {
-		Window window = getWindow();
-		return WindowCompat.getInsetsController(window, window.getDecorView());
-	}
-
 	private void hideSystemUI() {
-		int typeMask = WindowInsetsCompat.Type.navigationBars();
 		if (!statusBarEnabled) {
-			typeMask |= WindowInsetsCompat.Type.statusBars();
+			getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
 		}
-
-		WindowInsetsControllerCompat windowInsetsController = getWindowInsetsController();
-		windowInsetsController.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-		windowInsetsController.hide(typeMask);
-		// For API < 30
-		ViewCompat.requestApplyInsets(binding.midletFrame);
 	}
 
 	private void showSystemUI() {
-		WindowInsetsControllerCompat windowInsetsController = getWindowInsetsController();
-		windowInsetsController.show(WindowInsetsCompat.Type.systemBars());
-		// For API < 30
-		ViewCompat.requestApplyInsets(binding.midletFrame);
+		getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
 	}
 
 	public void setCurrent(Displayable displayable) {
@@ -651,9 +596,9 @@ public class MicroActivity extends AppCompatActivity {
 			cb.setChecked(keepScreenPreferred);
 
 			TypedValue out = new TypedValue();
-			getTheme().resolveAttribute(androidx.appcompat.R.attr.dialogPreferredPadding, out, true);
+			getTheme().resolveAttribute(android.support.v7.appcompat.R.attr.dialogPreferredPadding, out, true);
 			int paddingH = getResources().getDimensionPixelOffset(out.resourceId);
-			int paddingT = getResources().getDimensionPixelOffset(androidx.appcompat.R.dimen.abc_dialog_padding_top_material);
+			int paddingT = getResources().getDimensionPixelOffset(android.support.v7.appcompat.R.dimen.abc_dialog_padding_top_material);
 			dialog.setView(cb, paddingH, paddingT, paddingH, 0);
 
 			dialog.setButton(dialog.BUTTON_POSITIVE, getText(android.R.string.yes), (d, w) -> {

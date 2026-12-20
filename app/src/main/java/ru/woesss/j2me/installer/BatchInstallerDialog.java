@@ -27,11 +27,10 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import androidx.fragment.app.DialogFragment;
-import androidx.lifecycle.ViewModelProvider;
+import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
+import android.support.v7.app.AlertDialog;
+import android.support.v4.app.DialogFragment;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -86,7 +85,7 @@ public class BatchInstallerDialog extends DialogFragment {
 	@Override
 	public void onAttach(@NonNull Context context) {
 		super.onAttach(context);
-		AppListModel appListModel = new ViewModelProvider(requireActivity()).get(AppListModel.class);
+		AppListModel appListModel = AppListModel.get();
 		appRepository = appListModel.getAppRepository();
 	}
 
@@ -102,7 +101,7 @@ public class BatchInstallerDialog extends DialogFragment {
 	@Override
 	public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
 		binding = DialogInstallerBinding.inflate(LayoutInflater.from(getContext()));
-		mDialog = new AlertDialog.Builder(requireActivity(), getTheme())
+		mDialog = new AlertDialog.Builder(getActivity(), getTheme())
 				.setIcon(R.mipmap.ic_launcher)
 				.setView(binding.getRoot())
 				.setTitle("MIDlet installer")
@@ -136,7 +135,7 @@ public class BatchInstallerDialog extends DialogFragment {
 		btnClose = mDialog.getButton(DialogInterface.BUTTON_NEGATIVE);
 		btnClose.setVisibility(View.GONE);
 		btnClose.setOnClickListener(v -> dismiss());
-		ArrayList<Uri> uris = requireArguments().getParcelableArrayList(ARG_URIS);
+		ArrayList<Uri> uris = getArguments().getParcelableArrayList(ARG_URIS);
 		if (uris == null || uris.isEmpty()) {
 			dismissAllowingStateLoss();
 			return;
@@ -146,7 +145,7 @@ public class BatchInstallerDialog extends DialogFragment {
 
 		binding.installationStatus.setText(R.string.loading_info);
 		showProgress();
-		Context context = requireContext();
+		Context context = getContext();
 		for (Uri uri : uris) {
 			uriNames.put(uri, FileUtils.getDisplayName(context, uri));
 		}
@@ -169,7 +168,7 @@ public class BatchInstallerDialog extends DialogFragment {
 				processed, total));
 		mDialog.setMessage(currentSourceName);
 		showProgress();
-		installer = new AppInstaller(null, uri, requireActivity().getApplication(), appRepository);
+		installer = new AppInstaller(null, uri, getActivity().getApplication(), appRepository);
 		Disposable disposable = Single.create(installer::loadInfo)
 				.subscribeOn(Schedulers.computation())
 				.observeOn(AndroidSchedulers.mainThread())
@@ -183,7 +182,7 @@ public class BatchInstallerDialog extends DialogFragment {
 		}
 		Descriptor nd = installer.getNewDescriptor();
 		if (nd != null) {
-			mDialog.setMessage(nd.getInfo(requireActivity()));
+			mDialog.setMessage(nd.getInfo(getActivity()));
 		}
 		switch (status) {
 			case AppInstaller.STATUS_SUCCESS:
@@ -261,7 +260,7 @@ public class BatchInstallerDialog extends DialogFragment {
 
 	private void convert() {
 		if (installer.getJar() == null) {
-			SpannableStringBuilder info = installer.getNewDescriptor().getInfo(requireActivity());
+			SpannableStringBuilder info = installer.getNewDescriptor().getInfo(getActivity());
 			info.append(getString(R.string.warn_install_from_net));
 			mDialog.setMessage(info);
 		}

@@ -21,7 +21,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.util.Log;
 
-import androidx.annotation.NonNull;
+import android.support.annotation.NonNull;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -210,7 +210,7 @@ public final class DatabaseBackup {
 				break;
 			}
 		}
-		db.beginTransactionNonExclusive();
+		db.beginTransaction(); // beginTransactionNonExclusive() is API 11
 		try {
 			copyFile(dbFile, target);
 			db.setTransactionSuccessful();

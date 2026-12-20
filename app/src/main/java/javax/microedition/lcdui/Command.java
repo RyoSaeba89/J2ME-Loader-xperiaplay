@@ -18,7 +18,7 @@ package javax.microedition.lcdui;
 
 import android.text.TextUtils;
 
-import androidx.annotation.NonNull;
+import android.support.annotation.NonNull;
 
 public class Command implements Comparable<Command> {
 	public static final int SCREEN = 1;

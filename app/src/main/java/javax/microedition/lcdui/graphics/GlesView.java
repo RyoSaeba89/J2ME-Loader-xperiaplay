@@ -22,7 +22,7 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 
-import androidx.annotation.NonNull;
+import android.support.annotation.NonNull;
 
 import javax.microedition.lcdui.keyboard.DelKeyWorkaround;
 

@@ -25,9 +25,9 @@ import android.widget.Toast;
 
 import java.text.DecimalFormat;
 
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
-import androidx.fragment.app.DialogFragment;
+import android.support.annotation.NonNull;
+import android.support.v7.app.AlertDialog;
+import android.support.v4.app.DialogFragment;
 import ru.playsoftware.j2meloader.R;
 import ru.playsoftware.j2meloader.config.ShaderInfo.Setting;
 import ru.playsoftware.j2meloader.databinding.DialogShaderTuneBinding;
@@ -58,7 +58,7 @@ public class ShaderTuneDialog extends DialogFragment {
 		if (context instanceof Callback) {
 			callback = ((Callback) context);
 		}
-		Bundle bundle = requireArguments();
+		Bundle bundle = getArguments();
 		shader = bundle.getParcelable(SHADER_KEY);
 		if (shader == null) {
 			Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show();
@@ -115,7 +115,7 @@ public class ShaderTuneDialog extends DialogFragment {
 		parentBinding.negativeButton.setOnClickListener(v1 -> dismiss());
 		parentBinding.positiveButton.setOnClickListener(v1 -> onClickOk());
 		parentBinding.neutralButton.setOnClickListener(v1 -> onClickReset());
-		return new AlertDialog.Builder(requireActivity())
+		return new AlertDialog.Builder(getActivity())
 			.setTitle(R.string.shader_tuning)
 			.setView(parentBinding.getRoot())
 			.create();

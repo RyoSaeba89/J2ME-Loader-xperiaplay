@@ -3,7 +3,7 @@ package javax.microedition.shell;
 import android.text.TextUtils;
 import android.util.Log;
 
-import androidx.annotation.Keep;
+import android.support.annotation.Keep;
 
 import java.util.HashMap;
 import java.util.Map;

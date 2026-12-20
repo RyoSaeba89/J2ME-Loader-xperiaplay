@@ -25,8 +25,8 @@ import android.os.Vibrator;
 import android.view.Display;
 import android.view.WindowManager;
 
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
+import android.support.v4.app.ActivityCompat;
+import android.support.v4.content.ContextCompat;
 
 import java.io.BufferedReader;
 import java.io.File;

@@ -21,9 +21,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 
-import androidx.activity.result.contract.ActivityResultContract;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultContract;
+import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
 
 import com.nononsenseapps.filepicker.FilePickerActivity;
 import com.nononsenseapps.filepicker.Utils;

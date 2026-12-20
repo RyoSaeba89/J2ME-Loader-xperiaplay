@@ -29,7 +29,7 @@ import javax.microedition.midlet.MIDlet;
 import javax.microedition.midlet.MIDletStateChangeException;
 import javax.microedition.util.ContextHolder;
 
-import androidx.annotation.NonNull;
+import android.support.annotation.NonNull;
 
 import ru.playsoftware.j2meloader.config.Config;
 

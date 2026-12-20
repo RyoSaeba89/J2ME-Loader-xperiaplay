@@ -16,20 +16,22 @@
 
 package ru.playsoftware.j2meloader.applist;
 
-import androidx.lifecycle.ViewModel;
-
 import ru.playsoftware.j2meloader.appsdb.AppRepository;
 
-public class AppListModel extends ViewModel {
+/** Process-wide holder (was an androidx ViewModel, which needs API 14+). */
+public class AppListModel {
+	private static AppListModel instance;
 	private final AppRepository appRepository = new AppRepository(this);
+
+	public static synchronized AppListModel get() {
+		if (instance == null) {
+			instance = new AppListModel();
+		}
+		return instance;
+	}
 
 	public AppRepository getAppRepository() {
 		return appRepository;
-	}
-
-	@Override
-	protected void onCleared() {
-		appRepository.close();
 	}
 
 	public void onWorkDirReady() {

@@ -21,7 +21,7 @@ package javax.microedition.media;
 import android.media.MediaMetadataRetriever;
 import android.util.Log;
 
-import androidx.collection.SparseArrayCompat;
+import android.support.v4.util.SparseArrayCompat;
 
 import java.util.ArrayList;
 import java.util.HashMap;

@@ -18,7 +18,7 @@ package com.jblend.graphics.j3d;
 
 import static ru.woesss.j2me.micro3d.MathUtil.TO_FLOAT;
 
-import androidx.annotation.NonNull;
+import android.support.annotation.NonNull;
 
 import java.util.WeakHashMap;
 

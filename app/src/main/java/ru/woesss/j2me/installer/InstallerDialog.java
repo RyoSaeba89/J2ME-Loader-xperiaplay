@@ -16,6 +16,10 @@
 
 package ru.woesss.j2me.installer;
 
+import android.content.Intent;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultCallback;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultContract;
+import ru.playsoftware.j2meloader.compat.result.ActivityResults;
 import android.annotation.SuppressLint;
 import android.app.Dialog;
 import android.content.Context;
@@ -29,12 +33,11 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import androidx.fragment.app.DialogFragment;
-import androidx.lifecycle.ViewModelProvider;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultLauncher;
+import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
+import android.support.v7.app.AlertDialog;
+import android.support.v4.app.DialogFragment;
 
 import java.util.List;
 
@@ -53,6 +56,17 @@ import ru.playsoftware.j2meloader.util.FileUtils;
 import ru.woesss.j2me.jar.Descriptor;
 
 public class InstallerDialog extends DialogFragment {
+	private final ActivityResults results = new ActivityResults(new ActivityResults.Host() {
+		@Override
+		public Context getContext() {
+			return getActivity();
+		}
+
+		@Override
+		public void startActivityForResult(Intent intent, int requestCode) {
+			InstallerDialog.this.startActivityForResult(intent, requestCode);
+		}
+	});
 	private static final String ARG_URI = "InstallerDialog.uri";
 	private static final String ARG_ID = "InstallerDialog.id";
 	private final CompositeDisposable compositeDisposable = new CompositeDisposable();
@@ -95,7 +109,7 @@ public class InstallerDialog extends DialogFragment {
 	@Override
 	public void onAttach(@NonNull Context context) {
 		super.onAttach(context);
-		AppListModel appListModel = new ViewModelProvider(requireActivity()).get(AppListModel.class);
+		AppListModel appListModel = AppListModel.get();
 		appRepository = appListModel.getAppRepository();
 	}
 
@@ -111,7 +125,7 @@ public class InstallerDialog extends DialogFragment {
 	@Override
 	public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
 		binding = DialogInstallerBinding.inflate(LayoutInflater.from(getContext()));
-		mDialog = new AlertDialog.Builder(requireActivity(), getTheme())
+		mDialog = new AlertDialog.Builder(getActivity(), getTheme())
 				.setIcon(R.mipmap.ic_launcher)
 				.setView(binding.getRoot())
 				.setTitle("MIDlet installer")
@@ -147,7 +161,7 @@ public class InstallerDialog extends DialogFragment {
 		btnClose = mDialog.getButton(DialogInterface.BUTTON_NEGATIVE);
 		btnRun = mDialog.getButton(DialogInterface.BUTTON_NEUTRAL);
 		hideButtons();
-		Bundle args = requireArguments();
+		Bundle args = getArguments();
 		Uri uri = args.getParcelable(ARG_URI);
 		if (uri != null) {
 			installApp(null, uri);
@@ -158,7 +172,7 @@ public class InstallerDialog extends DialogFragment {
 	}
 
 	private void installApp(String path, Uri uri) {
-		installer = new AppInstaller(path, uri, requireActivity().getApplication(), appRepository);
+		installer = new AppInstaller(path, uri, getActivity().getApplication(), appRepository);
 		btnClose.setOnClickListener(v -> {
 			installer.deleteTemp();
 			installer.clearCache();
@@ -172,7 +186,7 @@ public class InstallerDialog extends DialogFragment {
 	}
 
 	private void reinstallApp(int id) {
-		installer = new AppInstaller(id, requireActivity().getApplication(), appRepository);
+		installer = new AppInstaller(id, getActivity().getApplication(), appRepository);
 		btnClose.setOnClickListener(v -> {
 			installer.deleteTemp();
 			installer.clearCache();
@@ -220,7 +234,7 @@ public class InstallerDialog extends DialogFragment {
 
 	private void convert() {
 		Descriptor nd = installer.getNewDescriptor();
-		SpannableStringBuilder info = nd.getInfo(requireActivity());
+		SpannableStringBuilder info = nd.getInfo(getActivity());
 		mDialog.setMessage(info);
 		binding.installationStatus.setText(R.string.converting_wait);
 		showProgress();
@@ -278,7 +292,7 @@ public class InstallerDialog extends DialogFragment {
 					convert();
 					return;
 				}
-				message = nd.getInfo(requireActivity());
+				message = nd.getInfo(getActivity());
 				break;
 			case AppInstaller.STATUS_OLDEST:
 				message = new SpannableStringBuilder(getString(
@@ -304,7 +318,7 @@ public class InstallerDialog extends DialogFragment {
 						installer.getCurrentVersion()));
 				break;
 			case AppInstaller.STATUS_UNMATCHED:
-				SpannableStringBuilder info = installer.getManifest().getInfo(requireActivity());
+				SpannableStringBuilder info = installer.getManifest().getInfo(getActivity());
 				info.append(getString(R.string.install_jar_non_matched_jad));
 				alertConfirm(info, v -> installApp(installer.getJar(), null));
 				return;
@@ -334,7 +348,19 @@ public class InstallerDialog extends DialogFragment {
 		installer.deleteTemp();
 		if (!isAdded()) return;
 		hideProgress();
-		Toast.makeText(requireActivity(), getString(R.string.error) + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
+		Toast.makeText(getActivity(), getString(R.string.error) + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
 		dismissAllowingStateLoss();
+	}
+
+	private <I, O> ActivityResultLauncher<I> registerForActivityResult(
+			ActivityResultContract<I, O> contract, ActivityResultCallback<O> callback) {
+		return results.register(contract, callback);
+	}
+
+	@Override
+	public void onActivityResult(int requestCode, int resultCode, Intent data) {
+		if (!results.dispatch(requestCode, resultCode, data)) {
+			super.onActivityResult(requestCode, resultCode, data);
+		}
 	}
 }

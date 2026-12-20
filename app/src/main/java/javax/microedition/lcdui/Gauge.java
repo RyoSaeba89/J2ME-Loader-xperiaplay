@@ -22,7 +22,7 @@ import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
 
-import androidx.appcompat.widget.AppCompatSeekBar;
+import android.support.v7.widget.AppCompatSeekBar;
 
 import javax.microedition.lcdui.event.SimpleEvent;
 import javax.microedition.util.ContextHolder;

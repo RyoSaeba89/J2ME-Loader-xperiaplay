@@ -28,8 +28,8 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Environment;
 
-import androidx.annotation.Keep;
-import androidx.preference.PreferenceManager;
+import android.support.annotation.Keep;
+import android.support.v7.preference.PreferenceManager;
 
 import java.io.File;
 

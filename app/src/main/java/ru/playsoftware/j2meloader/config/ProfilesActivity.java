@@ -33,12 +33,12 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContract;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.appcompat.app.ActionBar;
-import androidx.preference.PreferenceManager;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultLauncher;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultContract;
+import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
+import android.support.v7.app.ActionBar;
+import android.support.v7.preference.PreferenceManager;
 
 import ru.playsoftware.j2meloader.R;
 import ru.playsoftware.j2meloader.base.BaseActivity;
@@ -83,8 +83,8 @@ public class ProfilesActivity extends BaseActivity implements EditNameDialog.Cal
 
 		preferences = PreferenceManager.getDefaultSharedPreferences(this);
 		ArrayList<Profile> profiles = ProfilesManager.getProfiles();
-		ListView listView = findViewById(R.id.list_view);
-		TextView emptyView = findViewById(R.id.empty_view);
+		ListView listView = (ListView) findViewById(R.id.list_view);
+		TextView emptyView = (TextView) findViewById(R.id.empty_view);
 		listView.setEmptyView(emptyView);
 		registerForContextMenu(listView);
 		adapter = new ProfilesAdapter(getLayoutInflater(), profiles);

@@ -23,10 +23,7 @@ import static ru.playsoftware.j2meloader.util.Constants.PREF_EMULATOR_DIR;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import androidx.lifecycle.LifecycleOwner;
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.Observer;
-import androidx.preference.PreferenceManager;
+import android.support.v7.preference.PreferenceManager;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -38,7 +35,12 @@ import io.reactivex.Completable;
 import io.reactivex.CompletableObserver;
 import io.reactivex.Flowable;
 import io.reactivex.disposables.CompositeDisposable;
+import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.Disposable;
+import io.reactivex.functions.Consumer;
+import io.reactivex.subjects.BehaviorSubject;
+import io.reactivex.subjects.PublishSubject;
+import io.reactivex.subjects.Subject;
 import io.reactivex.flowables.ConnectableFlowable;
 import io.reactivex.schedulers.Schedulers;
 import ru.playsoftware.j2meloader.EmulatorApplication;
@@ -49,9 +51,10 @@ import ru.playsoftware.j2meloader.config.Config;
 import ru.playsoftware.j2meloader.util.AppUtils;
 
 public class AppRepository implements SharedPreferences.OnSharedPreferenceChangeListener {
-	private final MutableLiveData<List<AppItem>> listLiveData = new MutableLiveData<>();
-	private final MutableLiveData<List<AppFolder>> foldersLiveData = new MutableLiveData<>();
-	private final MutableLiveData<Throwable> errorsLiveData = new MutableLiveData<>();
+	// Rx subjects instead of LiveData (androidx.lifecycle needs API 14+)
+	private final Subject<List<AppItem>> listLiveData = BehaviorSubject.<List<AppItem>>create().toSerialized();
+	private final Subject<List<AppFolder>> foldersLiveData = BehaviorSubject.<List<AppFolder>>create().toSerialized();
+	private final Subject<Throwable> errorsLiveData = PublishSubject.<Throwable>create().toSerialized();
 	private final CompositeDisposable compositeDisposable = new CompositeDisposable();
 	private final ErrorObserver errorObserver = new ErrorObserver(errorsLiveData);
 	private final MutableSortSQLiteQuery query = new MutableSortSQLiteQuery();
@@ -83,20 +86,21 @@ public class AppRepository implements SharedPreferences.OnSharedPreferenceChange
 				.publish();
 		compositeDisposable.add(listConnectableFlowable
 				.firstElement()
-				.subscribe(list -> AppUtils.updateDb(this, new ArrayList<>(list)), errorsLiveData::postValue));
-		compositeDisposable.add(listConnectableFlowable.subscribe(listLiveData::postValue, errorsLiveData::postValue));
+				.subscribe(list -> AppUtils.updateDb(this, new ArrayList<>(list)), errorsLiveData::onNext));
+		compositeDisposable.add(listConnectableFlowable.subscribe(listLiveData::onNext, errorsLiveData::onNext));
 		compositeDisposable.add(listConnectableFlowable.connect());
 		compositeDisposable.add(appFolderDao.getAll()
 				.subscribeOn(Schedulers.io())
-				.subscribe(foldersLiveData::postValue, errorsLiveData::postValue));
+				.subscribe(foldersLiveData::onNext, errorsLiveData::onNext));
 	}
 
-	public void observeApps(LifecycleOwner owner, Observer<List<AppItem>> observer) {
-		listLiveData.observe(owner, observer);
+	/** Delivers on the main thread; the caller disposes (e.g. in onStop). */
+	public Disposable observeApps(Consumer<List<AppItem>> observer) {
+		return listLiveData.observeOn(AndroidSchedulers.mainThread()).subscribe(observer);
 	}
 
-	public void observeFolders(LifecycleOwner owner, Observer<List<AppFolder>> observer) {
-		foldersLiveData.observe(owner, observer);
+	public Disposable observeFolders(Consumer<List<AppFolder>> observer) {
+		return foldersLiveData.observeOn(AndroidSchedulers.mainThread()).subscribe(observer);
 	}
 
 	private void execute(Completable completable) {
@@ -192,13 +196,13 @@ public class AppRepository implements SharedPreferences.OnSharedPreferenceChange
 			if (query.setSort(sp.getInt(PREF_APP_SORT, 0))) {
 				Disposable disposable = appItemDao.getAllSingle(query)
 						.subscribeOn(Schedulers.io())
-						.subscribe(listLiveData::postValue, errorsLiveData::postValue);
+						.subscribe(listLiveData::onNext, errorsLiveData::onNext);
 				compositeDisposable.add(disposable);
 			}
 		} else if (PREF_EMULATOR_DIR.equals(key)) {
 			String workDir = sp.getString(key, null);
 			if (db != null) {
-				if ((workDir + Config.APPS_DB_NAME).equals(db.getOpenHelper().getDatabaseName())) {
+				if ((workDir + Config.APPS_DB_NAME).equals(db.getDatabaseName())) {
 					return;
 				}
 				close();
@@ -207,8 +211,8 @@ public class AppRepository implements SharedPreferences.OnSharedPreferenceChange
 		}
 	}
 
-	public void observeErrors(LifecycleOwner owner, Observer<Throwable> observer) {
-		errorsLiveData.observe(owner, observer);
+	public Disposable observeErrors(Consumer<Throwable> observer) {
+		return errorsLiveData.observeOn(AndroidSchedulers.mainThread()).subscribe(observer);
 	}
 
 	public void onWorkDirReady() {
@@ -218,9 +222,9 @@ public class AppRepository implements SharedPreferences.OnSharedPreferenceChange
 	}
 
 	private static class ErrorObserver implements CompletableObserver {
-		private final MutableLiveData<Throwable> callback;
+		private final Subject<Throwable> callback;
 
-		public ErrorObserver(MutableLiveData<Throwable> callback) {
+		public ErrorObserver(Subject<Throwable> callback) {
 			this.callback = callback;
 		}
 
@@ -234,7 +238,7 @@ public class AppRepository implements SharedPreferences.OnSharedPreferenceChange
 
 		@Override
 		public void onError(@NotNull Throwable e) {
-			callback.postValue(e);
+			callback.onNext(e);
 		}
 	}
 }

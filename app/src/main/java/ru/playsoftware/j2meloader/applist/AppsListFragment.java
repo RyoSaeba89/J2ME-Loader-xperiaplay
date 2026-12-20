@@ -18,6 +18,9 @@
 
 package ru.playsoftware.j2meloader.applist;
 
+import ru.playsoftware.j2meloader.compat.result.ActivityResultCallback;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultContract;
+import ru.playsoftware.j2meloader.compat.result.ActivityResults;
 import static ru.playsoftware.j2meloader.util.Constants.KEY_APP_URI;
 import static ru.playsoftware.j2meloader.util.Constants.KEY_MIDLET_NAME;
 import static ru.playsoftware.j2meloader.util.Constants.PREF_APPS_VIEW;
@@ -54,28 +57,21 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.OnBackPressedCallback;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.content.res.AppCompatResources;
-import androidx.appcompat.view.ActionMode;
-import androidx.appcompat.widget.SearchView;
-import androidx.core.content.pm.ShortcutInfoCompat;
-import androidx.core.content.pm.ShortcutManagerCompat;
-import androidx.core.graphics.drawable.IconCompat;
-import androidx.core.view.MenuHost;
-import androidx.core.view.MenuProvider;
-import androidx.core.widget.TextViewCompat;
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentActivity;
-import androidx.lifecycle.ViewModelProvider;
-import androidx.preference.PreferenceManager;
-import androidx.recyclerview.widget.DividerItemDecoration;
-import androidx.recyclerview.widget.GridLayoutManager;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultLauncher;
+import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
+import android.support.v7.app.ActionBar;
+import android.support.v7.app.AlertDialog;
+import android.support.v7.app.AppCompatActivity;
+import android.support.v7.content.res.AppCompatResources;
+import android.support.v7.view.ActionMode;
+import android.support.v7.widget.SearchView;
+import android.support.v4.widget.TextViewCompat;
+import android.support.v4.app.Fragment;
+import android.support.v4.app.FragmentActivity;
+import android.support.v7.preference.PreferenceManager;
+import android.support.v7.widget.DividerItemDecoration;
+import android.support.v7.widget.GridLayoutManager;
 
 import java.io.File;
 import java.io.IOException;
@@ -87,6 +83,7 @@ import java.util.concurrent.TimeUnit;
 import io.reactivex.Observable;
 import io.reactivex.ObservableOnSubscribe;
 import io.reactivex.android.schedulers.AndroidSchedulers;
+import io.reactivex.disposables.CompositeDisposable;
 import io.reactivex.disposables.Disposable;
 import ru.playsoftware.j2meloader.R;
 import ru.playsoftware.j2meloader.appsdb.AppRepository;
@@ -103,7 +100,18 @@ import ru.playsoftware.j2meloader.util.LogUtils;
 import ru.woesss.j2me.installer.BatchInstallerDialog;
 import ru.woesss.j2me.installer.InstallerDialog;
 
-public class AppsListFragment extends Fragment implements MenuProvider {
+public class AppsListFragment extends Fragment {
+	private final ActivityResults results = new ActivityResults(new ActivityResults.Host() {
+		@Override
+		public Context getContext() {
+			return getActivity();
+		}
+
+		@Override
+		public void startActivityForResult(Intent intent, int requestCode) {
+			AppsListFragment.this.startActivityForResult(intent, requestCode);
+		}
+	});
 	private static final String TAG = AppsListFragment.class.getSimpleName();
 
 	private final ActivityResultLauncher<String> openFileLauncher = registerForActivityResult(
@@ -115,11 +123,11 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 	private SharedPreferences preferences;
 	private AppRepository appRepository;
 	private Disposable searchViewDisposable;
+	private final CompositeDisposable repositoryDisposables = new CompositeDisposable();
 	private GridLayoutManager layoutManager;
 	private FragmentAppsListBinding binding;
 	private DividerItemDecoration itemDecoration;
 	private SearchView searchView;
-	private OnBackPressedCallback backCallback;
 	private ActionMode actionMode;
 	private int folderId;
 
@@ -181,16 +189,26 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 	@Override
 	public void onCreate(@Nullable Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
-		Bundle args = requireArguments();
+		Bundle args = getArguments();
 		appUri = args.getParcelable(KEY_APP_URI);
 		args.remove(KEY_APP_URI);
-		FragmentActivity activity = requireActivity();
+		FragmentActivity activity = getActivity();
 		preferences = PreferenceManager.getDefaultSharedPreferences(activity);
-		AppListModel appListModel = new ViewModelProvider(activity).get(AppListModel.class);
-		appRepository = appListModel.getAppRepository();
-		appRepository.observeErrors(this, this::alertDbError);
-		appRepository.observeApps(this, this::onAppsUpdated);
-		appRepository.observeFolders(this, this::onFoldersUpdated);
+		appRepository = AppListModel.get().getAppRepository();
+	}
+
+	@Override
+	public void onStart() {
+		super.onStart();
+		repositoryDisposables.add(appRepository.observeErrors(this::alertDbError));
+		repositoryDisposables.add(appRepository.observeApps(this::onAppsUpdated));
+		repositoryDisposables.add(appRepository.observeFolders(this::onFoldersUpdated));
+	}
+
+	@Override
+	public void onStop() {
+		repositoryDisposables.clear();
+		super.onStop();
 	}
 
 	@Override
@@ -202,8 +220,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 	@Override
 	public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
-		MenuHost menuHost = requireActivity();
-		menuHost.addMenuProvider(this, getViewLifecycleOwner());
+		setHasOptionsMenu(true);
 
 		adapter.setEmptyView(binding.empty);
 		int viewType = preferences.getInt(PREF_APPS_VIEW, AppsListAdapter.LAYOUT_TYPE_GRID);
@@ -216,12 +233,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 			binding.list.addItemDecoration(itemDecoration);
 		}
 		adapter.setLayout(viewType);
-		layoutManager = new GridLayoutManager(requireContext(), spanCount);
-		requireActivity().addOnConfigurationChangedListener(configuration -> {
-			if (adapter.getItemViewType(0) == AppsListAdapter.LAYOUT_TYPE_GRID) {
-				layoutManager.setSpanCount(configuration.screenWidthDp / 90);
-			}
-		});
+		layoutManager = new GridLayoutManager(getContext(), spanCount);
 		binding.list.setLayoutManager(layoutManager);
 		binding.list.setAdapter(adapter);
 		adapter.setFolderId(folderId);
@@ -235,20 +247,6 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 				actionMode.finish();
 			}
 		});
-		backCallback = new OnBackPressedCallback(true) {
-			@Override
-			public void handleOnBackPressed() {
-				if (actionMode != null) {
-					actionMode.finish();
-				} else if (folderId != 0) {
-					openFolder(null);
-				} else {
-					setEnabled(false);
-					requireActivity().getOnBackPressedDispatcher().onBackPressed();
-				}
-			}
-		};
-		requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), backCallback);
 		updateActionBar();
 		binding.floatingActionButton.setOnClickListener(v -> {
 			String path = preferences.getString(PREF_LAST_PATH, null);
@@ -289,9 +287,9 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 				.putString(PREF_LAST_PATH, uris.get(0).getPath())
 				.apply();
 		if (uris.size() == 1) {
-			InstallerDialog.newInstance(uris.get(0)).show(getParentFragmentManager(), "installer");
+			InstallerDialog.newInstance(uris.get(0)).show(getFragmentManager(), "installer");
 		} else {
-			BatchInstallerDialog.newInstance(uris).show(getParentFragmentManager(), "installer");
+			BatchInstallerDialog.newInstance(uris).show(getFragmentManager(), "installer");
 		}
 	}
 
@@ -303,7 +301,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 	private void alertRenameFolder(AppFolder folder) {
 		alertTextInput(R.string.action_context_rename, folder.getName(), name -> {
 			if (isFolderNameTaken(name, folder.getId())) {
-				Toast.makeText(requireContext(), R.string.error_name_exists, Toast.LENGTH_SHORT).show();
+				Toast.makeText(getContext(), R.string.error_name_exists, Toast.LENGTH_SHORT).show();
 				return;
 			}
 			appRepository.renameFolder(folder.getId(), name);
@@ -313,7 +311,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 	private void alertNewFolder() {
 		alertTextInput(R.string.action_new_folder, "", name -> {
 			if (isFolderNameTaken(name, 0)) {
-				Toast.makeText(requireContext(), R.string.error_name_exists, Toast.LENGTH_SHORT).show();
+				Toast.makeText(getContext(), R.string.error_name_exists, Toast.LENGTH_SHORT).show();
 				return;
 			}
 			appRepository.insertFolder(new AppFolder(name));
@@ -330,7 +328,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 	}
 
 	private void alertTextInput(int titleRes, String text, TextInputCallback callback) {
-		FragmentActivity activity = requireActivity();
+		FragmentActivity activity = getActivity();
 		EditText editText = new EditText(activity);
 		editText.setText(text);
 		editText.setSingleLine();
@@ -360,7 +358,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 	}
 
 	private void alertDelete(AppItem item) {
-		AlertDialog.Builder builder = new AlertDialog.Builder(requireActivity())
+		AlertDialog.Builder builder = new AlertDialog.Builder(getActivity())
 				.setTitle(android.R.string.dialog_alert_title)
 				.setMessage(R.string.message_delete)
 				.setPositiveButton(android.R.string.ok, (dialogInterface, i) ->
@@ -370,7 +368,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 	}
 
 	private void alertDeleteFolder(AppFolder folder) {
-		AlertDialog.Builder builder = new AlertDialog.Builder(requireActivity())
+		AlertDialog.Builder builder = new AlertDialog.Builder(getActivity())
 				.setTitle(android.R.string.dialog_alert_title)
 				.setMessage(getString(R.string.applist_message_delete_folder, folder.getName()))
 				.setPositiveButton(android.R.string.ok, (dialogInterface, i) ->
@@ -381,7 +379,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 
 	private void alertMoveToFolder(AppItem appItem) {
 		if (folders.isEmpty()) {
-			Toast.makeText(requireContext(), R.string.applist_error_no_folders, Toast.LENGTH_SHORT).show();
+			Toast.makeText(getContext(), R.string.applist_error_no_folders, Toast.LENGTH_SHORT).show();
 			return;
 		}
 		String[] names = new String[folders.size() + 1];
@@ -394,7 +392,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 				checked = i + 1;
 			}
 		}
-		new AlertDialog.Builder(requireActivity())
+		new AlertDialog.Builder(getActivity())
 				.setTitle(R.string.action_context_move)
 				.setSingleChoiceItems(names, checked, (dialog, which) -> {
 					int targetId = which == 0 ? 0 : folders.get(which - 1).getId();
@@ -408,7 +406,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 
 	private void startSelectionMode(@Nullable AppItem item) {
 		if (actionMode == null) {
-			actionMode = ((AppCompatActivity) requireActivity()).startSupportActionMode(actionModeCallback);
+			actionMode = ((AppCompatActivity) getActivity()).startSupportActionMode(actionModeCallback);
 			if (actionMode == null) {
 				return;
 			}
@@ -425,7 +423,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 		if (count == 0) {
 			return;
 		}
-		new AlertDialog.Builder(requireActivity())
+		new AlertDialog.Builder(getActivity())
 				.setTitle(android.R.string.dialog_alert_title)
 				.setMessage(getResources().getString(R.string.applist_message_delete_selected, count))
 				.setPositiveButton(android.R.string.ok, (dialog, which) -> {
@@ -444,7 +442,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 			return;
 		}
 		if (folders.isEmpty()) {
-			Toast.makeText(requireContext(), R.string.applist_error_no_folders, Toast.LENGTH_SHORT).show();
+			Toast.makeText(getContext(), R.string.applist_error_no_folders, Toast.LENGTH_SHORT).show();
 			return;
 		}
 		String[] names = new String[folders.size() + 1];
@@ -472,7 +470,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 			}
 		}
 		int selectedFolderId = commonFolderId;
-		new AlertDialog.Builder(requireActivity())
+		new AlertDialog.Builder(getActivity())
 				.setTitle(R.string.action_context_move)
 				.setSingleChoiceItems(names, checked, (dialog, which) -> {
 					int targetId = which == 0 ? 0 : folders.get(which - 1).getId();
@@ -494,7 +492,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 			menu.clear();
 			return;
 		}
-		MenuInflater inflater = requireActivity().getMenuInflater();
+		MenuInflater inflater = getActivity().getMenuInflater();
 		inflater.inflate(R.menu.context_main, menu);
 		AppListEntry entry = ((AppItemLayout.EntryMenuInfo) menuInfo).entry;
 		if (entry instanceof AppFolder) {
@@ -506,9 +504,6 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 			return;
 		}
 
-		if (!ShortcutManagerCompat.isRequestPinShortcutSupported(requireContext())) {
-			menu.findItem(R.id.action_context_shortcut).setVisible(false);
-		}
 		AppItem appItem = (AppItem) entry;
 		if (!new File(appItem.getPathExt() + Config.MIDLET_RES_FILE).exists()) {
 			menu.findItem(R.id.action_context_reinstall).setVisible(false);
@@ -533,10 +528,10 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 			alertMoveToFolder((AppItem) entry);
 		} else if (itemId == R.id.action_context_settings) {
 			AppItem appItem = (AppItem) entry;
-			Config.startApp(requireActivity(), appItem.getTitle(), appItem.getPathExt(), true);
+			Config.startApp(getActivity(), appItem.getTitle(), appItem.getPathExt(), true);
 		} else if (itemId == R.id.action_context_reinstall) {
 			InstallerDialog.newInstance(((AppItem) entry).getId())
-					.show(getParentFragmentManager(), "installer");
+					.show(getFragmentManager(), "installer");
 		} else if (itemId == R.id.action_context_delete) {
 			if (entry instanceof AppFolder) {
 				alertDeleteFolder((AppFolder) entry);
@@ -577,7 +572,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 	}
 
 	private void updateActionBar() {
-		ActionBar actionBar = ((AppCompatActivity) requireActivity()).getSupportActionBar();
+		ActionBar actionBar = ((AppCompatActivity) getActivity()).getSupportActionBar();
 		if (actionBar == null) {
 			return;
 		}
@@ -599,12 +594,10 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 	}
 
 	private void requestAddShortcut(AppItem appItem) {
-		FragmentActivity activity = requireActivity();
+		FragmentActivity activity = getActivity();
 		Bitmap bitmap = AppUtils.getIconBitmap(appItem);
-		IconCompat icon;
-		if (bitmap == null) {
-			icon = IconCompat.createWithResource(activity, R.mipmap.ic_launcher);
-		} else {
+		Bitmap icon = null;
+		if (bitmap != null) {
 			int width = bitmap.getWidth();
 			int height = bitmap.getHeight();
 			ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
@@ -622,22 +615,61 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 			Bitmap scaled = Bitmap.createBitmap(iconSize, iconSize, Bitmap.Config.ARGB_8888);
 			Canvas canvas = new Canvas(scaled);
 			canvas.drawBitmap(bitmap, src, new RectF(0, 0, iconSize, iconSize), null);
-			icon = IconCompat.createWithBitmap(scaled);
+			icon = scaled;
 		}
 		String title = appItem.getTitle();
 		Intent launchIntent = new Intent(Intent.ACTION_DEFAULT, Uri.parse(appItem.getPathExt()),
 				activity, ConfigActivity.class);
 		launchIntent.putExtra(KEY_MIDLET_NAME, title);
-		ShortcutInfoCompat shortcut = new ShortcutInfoCompat.Builder(activity, title)
-				.setIntent(launchIntent)
-				.setShortLabel(title)
-				.setIcon(icon)
-				.build();
-		ShortcutManagerCompat.requestPinShortcut(activity, shortcut, null);
+		// pre-Oreo launcher broadcast (ShortcutManagerCompat needs support lib 26)
+		Intent shortcut = new Intent("com.android.launcher.action.INSTALL_SHORTCUT");
+		shortcut.putExtra(Intent.EXTRA_SHORTCUT_INTENT, launchIntent);
+		shortcut.putExtra(Intent.EXTRA_SHORTCUT_NAME, title);
+		if (icon != null) {
+			shortcut.putExtra(Intent.EXTRA_SHORTCUT_ICON, icon);
+		} else {
+			shortcut.putExtra(Intent.EXTRA_SHORTCUT_ICON_RESOURCE,
+					Intent.ShortcutIconResource.fromContext(activity, R.mipmap.ic_launcher));
+		}
+		activity.sendBroadcast(shortcut);
 	}
 
 	@Override
-	public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+	public void onConfigurationChanged(@NonNull android.content.res.Configuration configuration) {
+		super.onConfigurationChanged(configuration);
+		if (layoutManager != null && adapter.getItemViewType(0) == AppsListAdapter.LAYOUT_TYPE_GRID) {
+			layoutManager.setSpanCount(configuration.screenWidthDp / 90);
+		}
+	}
+
+	/** Called by MainActivity.onBackPressed() (no OnBackPressedDispatcher in support 25). */
+	public boolean handleBackPressed() {
+		if (actionMode != null) {
+			actionMode.finish();
+			return true;
+		} else if (folderId != 0) {
+			openFolder(null);
+			return true;
+		}
+		return false;
+	}
+
+	@Override
+	public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
+		onCreateMenu(menu, inflater);
+	}
+
+	@Override
+	public void onPrepareOptionsMenu(Menu menu) {
+		onPrepareMenu(menu);
+	}
+
+	@Override
+	public boolean onOptionsItemSelected(MenuItem item) {
+		return onMenuItemSelected(item) || super.onOptionsItemSelected(item);
+	}
+
+	private void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
 		menuInflater.inflate(R.menu.main, menu);
 		MenuItem searchItem = menu.findItem(R.id.action_search);
 		searchView = (SearchView) searchItem.getActionView();
@@ -665,8 +697,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 		}
 	}
 
-	@Override
-	public void onPrepareMenu(@NonNull Menu menu) {
+	private void onPrepareMenu(@NonNull Menu menu) {
 		MenuItem item = menu.findItem(R.id.action_new_folder);
 		if (item != null) {
 			item.setVisible(folderId == 0);
@@ -678,9 +709,8 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 	}
 
 	@SuppressLint("NotifyDataSetChanged")
-	@Override
-	public boolean onMenuItemSelected(MenuItem item) {
-		FragmentActivity activity = requireActivity();
+	private boolean onMenuItemSelected(MenuItem item) {
+		FragmentActivity activity = getActivity();
 		int itemId = item.getItemId();
 		if (itemId == android.R.id.home) {
 			if (folderId != 0) {
@@ -732,7 +762,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 			} else {
 				spanCount = 1;
 				if (itemDecoration == null) {
-					itemDecoration = new DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL);
+					itemDecoration = new DividerItemDecoration(getContext(), DividerItemDecoration.VERTICAL);
 				}
 				binding.list.addItemDecoration(itemDecoration);
 			}
@@ -748,7 +778,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 
 	private void showSortDialog() {
 		int variant = preferences.getInt(PREF_APP_SORT, 0);
-		FragmentActivity activity = requireActivity();
+		FragmentActivity activity = getActivity();
 		AlertDialog.Builder builder = new AlertDialog.Builder(activity)
 				.setTitle(R.string.pref_app_sort_title)
 				.setAdapter(new SortAdapter(activity, variant), (d, v) -> setSort(v));
@@ -765,7 +795,7 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 	private void onAppsUpdated(List<AppItem> items) {
 		adapter.setApps(items);
 		if (appUri != null) {
-			InstallerDialog.newInstance(appUri).show(getParentFragmentManager(), "installer");
+			InstallerDialog.newInstance(appUri).show(getFragmentManager(), "installer");
 			appUri = null;
 		}
 	}
@@ -824,5 +854,17 @@ public class AppsListFragment extends Fragment implements MenuProvider {
 			searchViewDisposable.dispose();
 		}
 		super.onDestroy();
+	}
+
+	private <I, O> ActivityResultLauncher<I> registerForActivityResult(
+			ActivityResultContract<I, O> contract, ActivityResultCallback<O> callback) {
+		return results.register(contract, callback);
+	}
+
+	@Override
+	public void onActivityResult(int requestCode, int resultCode, Intent data) {
+		if (!results.dispatch(requestCode, resultCode, data)) {
+			super.onActivityResult(requestCode, resultCode, data);
+		}
 	}
 }

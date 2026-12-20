@@ -21,7 +21,7 @@ import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.widget.ListView;
 
-import androidx.annotation.RequiresApi;
+import android.support.annotation.RequiresApi;
 
 public class ChoiceGroupView extends ListView {
 	public static final int MAX_EXPANDED_ITEMS = 10;
@@ -54,7 +54,7 @@ public class ChoiceGroupView extends ListView {
 
 	private static int computeMaxHeight(Context context) {
 		TypedValue typedValue = new TypedValue();
-		context.getTheme().resolveAttribute(androidx.appcompat.R.attr.listPreferredItemHeightSmall, typedValue, true);
+		context.getTheme().resolveAttribute(android.support.v7.appcompat.R.attr.listPreferredItemHeightSmall, typedValue, true);
 		float itemHeight = typedValue.getDimension(context.getResources().getDisplayMetrics());
 		return (int) (itemHeight * MAX_EXPANDED_ITEMS);
 	}

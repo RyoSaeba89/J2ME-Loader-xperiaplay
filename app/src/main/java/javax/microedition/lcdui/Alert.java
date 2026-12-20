@@ -23,7 +23,7 @@ import android.content.DialogInterface;
 import android.graphics.drawable.BitmapDrawable;
 import android.view.View;
 
-import androidx.appcompat.app.AlertDialog;
+import android.support.v7.app.AlertDialog;
 
 import java.util.Arrays;
 

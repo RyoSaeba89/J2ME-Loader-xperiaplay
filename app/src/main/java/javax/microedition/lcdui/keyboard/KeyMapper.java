@@ -24,7 +24,7 @@ import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 
-import androidx.collection.SparseArrayCompat;
+import android.support.v4.util.SparseArrayCompat;
 
 import ru.playsoftware.j2meloader.config.ProfileModel;
 

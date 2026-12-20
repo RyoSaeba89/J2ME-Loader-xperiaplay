@@ -19,7 +19,7 @@ package ru.playsoftware.j2meloader.config;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-import androidx.annotation.NonNull;
+import android.support.annotation.NonNull;
 
 import com.google.gson.annotations.SerializedName;
 

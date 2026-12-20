@@ -27,11 +27,11 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import androidx.fragment.app.DialogFragment;
-import androidx.preference.PreferenceManager;
+import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
+import android.support.v7.app.AlertDialog;
+import android.support.v4.app.DialogFragment;
+import android.support.v7.preference.PreferenceManager;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -62,13 +62,13 @@ public class LoadProfileDialog extends DialogFragment {
 	@NonNull
 	@Override
 	public Dialog onCreateDialog(Bundle savedInstanceState) {
-		String configPath = requireArguments().getString(KEY_CONFIG_PATH);
+		String configPath = getArguments().getString(KEY_CONFIG_PATH);
 		binding = DialogLoadProfileBinding.inflate(LayoutInflater.from(getContext()));
-		ArrayAdapter<Profile> adapter = new ArrayAdapter<>(requireActivity(),
+		ArrayAdapter<Profile> adapter = new ArrayAdapter<>(getActivity(),
 				android.R.layout.simple_list_item_single_choice, profiles);
 		binding.list.setOnItemClickListener(this::onItemClick);
 		binding.list.setAdapter(adapter);
-		AlertDialog.Builder builder = new AlertDialog.Builder(requireActivity());
+		AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
 		builder.setTitle(R.string.load_profile)
 				.setView(binding.getRoot())
 				.setPositiveButton(android.R.string.ok, (dialog, which) -> {
@@ -77,19 +77,19 @@ public class LoadProfileDialog extends DialogFragment {
 						final boolean configChecked = binding.cbConfig.isChecked();
 						final boolean vkChecked = binding.cbKeyboard.isChecked();
 						if (pos == -1) {
-							Toast.makeText(requireActivity(), R.string.error, Toast.LENGTH_SHORT).show();
+							Toast.makeText(getActivity(), R.string.error, Toast.LENGTH_SHORT).show();
 							return;
 						}
 						ProfilesManager.load((Profile) binding.list.getItemAtPosition(pos), configPath,
 								configChecked, vkChecked);
-						((ConfigActivity) requireActivity()).loadParams(true);
+						((ConfigActivity) getActivity()).loadParams(true);
 					} catch (Exception e) {
 						e.printStackTrace();
-						Toast.makeText(requireActivity(), R.string.error, Toast.LENGTH_SHORT).show();
+						Toast.makeText(getActivity(), R.string.error, Toast.LENGTH_SHORT).show();
 					}
 				})
 				.setNegativeButton(android.R.string.cancel, null);
-		final String def = PreferenceManager.getDefaultSharedPreferences(requireContext())
+		final String def = PreferenceManager.getDefaultSharedPreferences(getContext())
 				.getString(PREF_DEFAULT_PROFILE, null);
 
 		if (def != null) {

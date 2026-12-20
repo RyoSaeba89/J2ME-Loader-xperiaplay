@@ -56,7 +56,7 @@ public abstract class AbstractSoftKeysBar {
 	protected PopupWindow prepareMenu(int skip) {
 		if (popup == null) {
 			Context context = ContextHolder.getActivity();
-			popup = new PopupWindow(context, null, androidx.appcompat.R.attr.actionOverflowMenuStyle);
+			popup = new PopupWindow(context, null, android.support.v7.appcompat.R.attr.actionOverflowMenuStyle);
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
 				popup.setExitTransition(null);
 			}

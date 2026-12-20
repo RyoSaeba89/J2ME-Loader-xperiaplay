@@ -29,10 +29,10 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultLauncher;
+import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
+import android.support.v7.app.AlertDialog;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -48,7 +48,7 @@ import ru.playsoftware.j2meloader.base.BaseActivity;
 import ru.playsoftware.j2meloader.databinding.ActivityConfigFilesBinding;
 import ru.playsoftware.j2meloader.databinding.ItemConfigFileBinding;
 import ru.playsoftware.j2meloader.util.FileUtils;
-import ru.playsoftware.j2meloader.util.SAFFileResultContract;
+import ru.playsoftware.j2meloader.util.PickFileResultContract;
 
 public class ConfigFilesActivity extends BaseActivity {
 	protected enum FileType {
@@ -60,7 +60,7 @@ public class ConfigFilesActivity extends BaseActivity {
 	private static final String TAG = ConfigFilesActivity.class.getSimpleName();
 
 	private final ActivityResultLauncher<String> addFileLauncher =
-			registerForActivityResult(new SAFFileResultContract(), this::onFilesPicked);
+			registerForActivityResult(new PickFileResultContract(), this::onFilesPicked);
 
 	private ActivityConfigFilesBinding binding;
 	private File dir;
@@ -141,7 +141,7 @@ public class ConfigFilesActivity extends BaseActivity {
 
 	private void openFilePicker() {
 		try {
-			addFileLauncher.launch("");
+			addFileLauncher.launch(null);
 		} catch (Exception e) {
 			Toast.makeText(this, R.string.error_no_picker, Toast.LENGTH_SHORT).show();
 			Log.e(TAG, "Can't open file picker", e);

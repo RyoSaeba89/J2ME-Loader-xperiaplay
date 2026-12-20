@@ -19,13 +19,13 @@ package javax.microedition.lcdui;
 import android.content.Context;
 import android.view.View;
 
-import androidx.camera.view.PreviewView;
+import android.view.SurfaceView;
 
 import javax.microedition.media.CameraController;
 import javax.microedition.util.ContextHolder;
 
 public class VideoItem extends Item {
-	private PreviewView view;
+	private SurfaceView view;
 	private final CameraController controller;
 
 	public VideoItem(CameraController controller) {
@@ -36,9 +36,7 @@ public class VideoItem extends Item {
 	protected View getItemContentView() {
 		if (view == null) {
 			Context context = ContextHolder.getAppContext();
-			view = new PreviewView(context);
-			// Scrolling support
-			view.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
+			view = new SurfaceView(context);
 			controller.setUp(view);
 		}
 		return view;

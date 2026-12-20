@@ -26,8 +26,8 @@ import android.os.Environment;
 import android.provider.OpenableColumns;
 import android.util.Log;
 
-import androidx.activity.result.contract.ActivityResultContract;
-import androidx.annotation.NonNull;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultContract;
+import android.support.annotation.NonNull;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -233,10 +233,6 @@ public class FileUtils {
 	}
 
 	public static ActivityResultContract<String, List<Uri>> getFilePicker() {
-		if (isExternalStorageLegacy()) {
-			return new PickFileResultContract();
-		} else {
-			return new SAFFileResultContract();
-		}
+		return new PickFileResultContract(); // no SAF before API 19
 	}
 }

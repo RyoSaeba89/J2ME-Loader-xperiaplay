@@ -21,7 +21,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Build;
 
-import androidx.annotation.RequiresApi;
+import android.support.annotation.RequiresApi;
 
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.VideoItem;

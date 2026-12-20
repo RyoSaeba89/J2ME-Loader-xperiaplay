@@ -24,7 +24,7 @@ import android.widget.AdapterView;
 import android.widget.ListAdapter;
 import android.widget.SpinnerAdapter;
 
-import androidx.appcompat.widget.AppCompatSpinner;
+import android.support.v7.widget.AppCompatSpinner;
 
 import java.util.ArrayList;
 

@@ -27,7 +27,7 @@ import android.view.ViewGroup;
 import android.widget.CheckedTextView;
 import android.widget.ListAdapter;
 
-import androidx.core.content.ContextCompat;
+import android.support.v4.content.ContextCompat;
 
 import java.util.ArrayList;
 
@@ -50,7 +50,7 @@ public class CompoundListAdapter extends CompoundAdapter implements ListAdapter 
 				if (highlightColor == 0) {
 					TypedValue typedValue = new TypedValue();
 					Context context = ContextHolder.getActivity();
-					context.getTheme().resolveAttribute(androidx.appcompat.R.attr.colorControlHighlight, typedValue, true);
+					context.getTheme().resolveAttribute(android.support.v7.appcompat.R.attr.colorControlHighlight, typedValue, true);
 					highlightColor = ContextCompat.getColor(context, typedValue.resourceId);
 				}
 				break;

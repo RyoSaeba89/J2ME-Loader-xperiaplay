@@ -21,15 +21,13 @@ import static ru.playsoftware.j2meloader.util.Constants.PREF_APP_SORT;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import androidx.annotation.NonNull;
-import androidx.preference.PreferenceManager;
-import androidx.sqlite.db.SupportSQLiteProgram;
-import androidx.sqlite.db.SupportSQLiteQuery;
+import android.support.annotation.NonNull;
+import android.support.v7.preference.PreferenceManager;
 
 import ru.playsoftware.j2meloader.EmulatorApplication;
 import ru.playsoftware.j2meloader.R;
 
-class MutableSortSQLiteQuery implements SupportSQLiteQuery {
+class MutableSortSQLiteQuery {
 	private static final String SELECT = "SELECT * FROM apps ORDER BY ";
 	private final String[] orderTerms;
 	private int sortVariant;
@@ -47,20 +45,10 @@ class MutableSortSQLiteQuery implements SupportSQLiteQuery {
 	}
 
 	@NonNull
-	@Override
 	public String getSql() {
 		int sortVariant = this.sortVariant;
 		String order = sortVariant >= 0 ? " ASC" : " DESC";
 		return SELECT + String.format(orderTerms[sortVariant & 0x7FFFFFFF], order);
-	}
-
-	@Override
-	public void bindTo(@NonNull SupportSQLiteProgram statement) {
-	}
-
-	@Override
-	public int getArgCount() {
-		return 0;
 	}
 
 	boolean setSort(int variant) {

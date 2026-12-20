@@ -27,9 +27,9 @@ import android.widget.Toast;
 
 import java.io.File;
 
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
-import androidx.fragment.app.DialogFragment;
+import android.support.annotation.NonNull;
+import android.support.v7.app.AlertDialog;
+import android.support.v4.app.DialogFragment;
 import ru.playsoftware.j2meloader.R;
 import ru.playsoftware.j2meloader.databinding.DialogChangeNameBinding;
 
@@ -73,7 +73,7 @@ public class EditNameDialog extends DialogFragment {
 	public Dialog onCreateDialog(Bundle savedInstanceState) {
 		binding = DialogChangeNameBinding.inflate(LayoutInflater.from(getContext()));
 
-		AlertDialog dialog = new AlertDialog.Builder(requireActivity())
+		AlertDialog dialog = new AlertDialog.Builder(getActivity())
 				.setTitle(mTitle).setView(binding.getRoot()).create();
 		if (!TextUtils.isEmpty(mOldName)) {
 			binding.editText.setText(mOldName);
@@ -90,7 +90,7 @@ public class EditNameDialog extends DialogFragment {
 			editText.setText(name);
 			editText.requestFocus();
 			editText.setSelection(name.length());
-			Toast.makeText(requireActivity(), R.string.error_name, Toast.LENGTH_SHORT).show();
+			Toast.makeText(getActivity(), R.string.error_name, Toast.LENGTH_SHORT).show();
 			return;
 		}
 		final File config = new File(Config.getProfilesDir(), name + Config.MIDLET_CONFIG_FILE);
@@ -98,7 +98,7 @@ public class EditNameDialog extends DialogFragment {
 			editText.setText(name);
 			editText.requestFocus();
 			editText.setSelection(name.length());
-			final Toast toast = Toast.makeText(requireActivity(), R.string.not_saved_exists, Toast.LENGTH_SHORT);
+			final Toast toast = Toast.makeText(getActivity(), R.string.not_saved_exists, Toast.LENGTH_SHORT);
 			toast.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 50);
 			toast.show();
 			return;

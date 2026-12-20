@@ -21,7 +21,7 @@ import static javax.microedition.media.Manager.TONE_DEVICE_LOCATOR;
 
 import android.util.Log;
 
-import androidx.annotation.Keep;
+import android.support.annotation.Keep;
 
 import java.util.ArrayList;
 import java.util.HashMap;

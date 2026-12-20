@@ -29,11 +29,10 @@ import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.Nullable;
-import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.app.AlertDialog;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultLauncher;
+import android.support.annotation.Nullable;
+import android.support.v7.app.ActionBar;
+import android.support.v7.app.AlertDialog;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -48,16 +47,21 @@ import io.reactivex.subjects.PublishSubject;
 import ru.playsoftware.j2meloader.R;
 import ru.playsoftware.j2meloader.base.BaseActivity;
 import ru.playsoftware.j2meloader.databinding.ActivityBackupBinding;
+import ru.playsoftware.j2meloader.util.PickDirResultContract;
+import ru.playsoftware.j2meloader.util.PickFileResultContract;
 
 public class BackupActivity extends BaseActivity {
 	private static final String TAG = SettingsFragment.class.getSimpleName();
 
+	// Android 2.3 has no Storage Access Framework: pick a folder / a file with the built-in picker
+	private String exportName;
 	private final ActivityResultLauncher<String> exportLauncher = registerForActivityResult(
-			new ActivityResultContracts.CreateDocument("application/zip"),
-			this::onExportTargetPicked);
-	private final ActivityResultLauncher<String[]> importLauncher = registerForActivityResult(
-			new ActivityResultContracts.OpenDocument(),
-			this::onImportFilePicked);
+			new PickDirResultContract(),
+			dir -> onExportTargetPicked(dir == null ? null
+					: Uri.fromFile(new java.io.File(dir.getPath(), exportName))));
+	private final ActivityResultLauncher<String> importLauncher = registerForActivityResult(
+			new PickFileResultContract(),
+			uris -> onImportFilePicked(uris == null ? null : uris.get(0)));
 
 	private AlertDialog progressDialog;
 	private ProgressBar progressBar;
@@ -109,7 +113,8 @@ public class BackupActivity extends BaseActivity {
 		String name = "J2ME-Loader-backup-"
 				+ new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) + ".zip";
 		try {
-			exportLauncher.launch(name);
+			exportName = name;
+			exportLauncher.launch(null);
 		} catch (ActivityNotFoundException e) {
 			Toast.makeText(this, R.string.error_no_picker, Toast.LENGTH_SHORT).show();
 			Log.e(TAG, "Can't open file picker", e);
@@ -130,11 +135,7 @@ public class BackupActivity extends BaseActivity {
 
 	private void openImportPicker() {
 		try {
-			importLauncher.launch(new String[]{
-					"application/zip",
-					"application/x-zip-compressed",
-					"application/octet-stream"
-			});
+			importLauncher.launch(null);
 		} catch (ActivityNotFoundException e) {
 			Toast.makeText(this, R.string.error_no_picker, Toast.LENGTH_SHORT).show();
 			Log.e(TAG, "Can't open file picker", e);

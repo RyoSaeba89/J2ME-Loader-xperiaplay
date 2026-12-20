@@ -22,10 +22,10 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
-import androidx.fragment.app.DialogFragment;
-import androidx.preference.PreferenceManager;
+import android.support.annotation.NonNull;
+import android.support.v7.app.AlertDialog;
+import android.support.v4.app.DialogFragment;
+import android.support.v7.preference.PreferenceManager;
 
 import java.io.File;
 import java.io.IOException;
@@ -54,16 +54,16 @@ public class SaveProfileDialog extends DialogFragment {
 	@NonNull
 	@Override
 	public Dialog onCreateDialog(Bundle savedInstanceState) {
-		configPath = requireArguments().getString(KEY_CONFIG_PATH);
+		configPath = getArguments().getString(KEY_CONFIG_PATH);
 		binding = DialogSaveProfileBinding.inflate(LayoutInflater.from(getContext()));
-		AlertDialog dialog = new AlertDialog.Builder(requireActivity())
+		AlertDialog dialog = new AlertDialog.Builder(getActivity())
 				.setTitle(R.string.save_profile).setView(binding.getRoot()).create();
 		binding.negativeButton.setOnClickListener(v1 -> dismiss());
 		binding.positiveButton.setOnClickListener(v1 -> {
 			String name = binding.editText.getText().toString().trim().replaceAll("[/\\\\:*?\"<>|]", "");
 			if (name.isEmpty()) {
 				binding.editText.requestFocus();
-				Toast.makeText(requireActivity(), R.string.error_name, Toast.LENGTH_SHORT).show();
+				Toast.makeText(getActivity(), R.string.error_name, Toast.LENGTH_SHORT).show();
 				return;
 			}
 
@@ -78,7 +78,7 @@ public class SaveProfileDialog extends DialogFragment {
 	}
 
 	private void alertRewriteExists(String name) {
-		new AlertDialog.Builder(requireContext())
+		new AlertDialog.Builder(getContext())
 				.setMessage(getString(R.string.alert_rewrite_profile, name))
 				.setPositiveButton(android.R.string.ok, (dialog, which) -> save(name))
 				.setNegativeButton(android.R.string.cancel, (dialog, which) -> {
@@ -95,14 +95,14 @@ public class SaveProfileDialog extends DialogFragment {
 			Profile profile = new Profile(name);
 			ProfilesManager.save(profile, this.configPath, binding.cbConfig.isChecked(), binding.cbKeyboard.isChecked());
 			if (binding.cbDefault.isChecked()) {
-				PreferenceManager.getDefaultSharedPreferences(requireContext())
+				PreferenceManager.getDefaultSharedPreferences(getContext())
 						.edit().putString(PREF_DEFAULT_PROFILE, name).apply();
 			}
-			Toast.makeText(requireContext(), getString(R.string.saved, name), Toast.LENGTH_SHORT).show();
+			Toast.makeText(getContext(), getString(R.string.saved, name), Toast.LENGTH_SHORT).show();
 			dismiss();
 		} catch (IOException e) {
 			e.printStackTrace();
-			Toast.makeText(requireActivity(), R.string.error, Toast.LENGTH_SHORT).show();
+			Toast.makeText(getActivity(), R.string.error, Toast.LENGTH_SHORT).show();
 		}
 	}
 

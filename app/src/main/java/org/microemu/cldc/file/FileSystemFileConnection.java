@@ -51,7 +51,7 @@ import javax.microedition.io.file.ConnectionClosedException;
 import javax.microedition.io.file.FileConnection;
 import javax.microedition.util.ContextHolder;
 
-import androidx.core.content.FileProvider;
+import android.support.v4.content.FileProvider;
 
 import ru.playsoftware.j2meloader.config.Config;
 

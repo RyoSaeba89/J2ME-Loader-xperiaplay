@@ -26,9 +26,8 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Build;
 
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
-import androidx.core.graphics.drawable.IconCompat;
+import android.support.v4.app.NotificationCompat;
+import android.support.v4.app.NotificationManagerCompat;
 
 import java.util.Hashtable;
 
@@ -112,26 +111,16 @@ public class SoftNotificationImpl extends SoftNotification {
 			if (id == -1) id = ids++;
 			instanceMap.put(id, this);
 			String appName = activity.getAppName();
-			String channelId = appName.toLowerCase();
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-				NotificationChannel channel = notificationmgr.getNotificationChannel(channelId);
-				if (channel == null) {
-					int importance = NotificationManager.IMPORTANCE_DEFAULT;
-					channel = new NotificationChannel(channelId, appName, importance);
-					channel.setDescription("MIDlet");
-					notificationmgr.createNotificationChannel(channel);
-				}
-			}
-			NotificationCompat.Builder builder = new NotificationCompat.Builder(activity, channelId);
+			// no notification channels before API 26
+			NotificationCompat.Builder builder = new NotificationCompat.Builder(activity);
 			builder.setContentTitle(appName);
 			if (text != null) builder.setContentText(text);
 			if (groupText != null) {
 				builder.setGroup(groupText);
 			}
-			if (bitmap != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-				builder.setSmallIcon(IconCompat.createWithBitmap(bitmap));
-			} else {
-				builder.setSmallIcon(R.mipmap.ic_launcher);
+			builder.setSmallIcon(R.mipmap.ic_launcher);
+			if (bitmap != null) {
+				builder.setLargeIcon(bitmap);
 			}
 			builder.setPriority(NotificationCompat.PRIORITY_DEFAULT);
 			builder.setAutoCancel(true);
@@ -146,7 +135,7 @@ public class SoftNotificationImpl extends SoftNotification {
 			PendingIntent selectPendingIntent = PendingIntent.getBroadcast(activity,
 					(int) System.currentTimeMillis(), selectIntent, pendingIntentFlags);
 			builder.setContentIntent(selectPendingIntent);
-			builder.addAction(new NotificationCompat.Action.Builder(null,
+			builder.addAction(new NotificationCompat.Action.Builder(0,
 					softAction1 != null ? softAction2 : activity.getString(R.string.show),
 					selectPendingIntent)
 					.build());
@@ -157,7 +146,7 @@ public class SoftNotificationImpl extends SoftNotification {
 
 			PendingIntent dismissPendingIntent = PendingIntent.getBroadcast(activity,
 					(int) System.currentTimeMillis(), dismissIntent, pendingIntentFlags);
-			builder.addAction(new NotificationCompat.Action.Builder(null,
+			builder.addAction(new NotificationCompat.Action.Builder(0,
 					softAction2 != null ? softAction2 : activity.getString(R.string.dismiss),
 					dismissPendingIntent)
 					.build());

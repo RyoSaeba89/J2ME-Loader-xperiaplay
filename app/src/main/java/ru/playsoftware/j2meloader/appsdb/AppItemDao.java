@@ -1,6 +1,5 @@
 /*
  * Copyright 2018 Nikita Shakarun
- * Copyright 2020-2023 Yury Kharchenko
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,14 +16,11 @@
 
 package ru.playsoftware.j2meloader.appsdb;
 
-import androidx.room.Dao;
-import androidx.room.Delete;
-import androidx.room.Insert;
-import androidx.room.OnConflictStrategy;
-import androidx.room.Query;
-import androidx.room.RawQuery;
-import androidx.sqlite.db.SupportSQLiteQuery;
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import io.reactivex.Completable;
@@ -32,45 +28,148 @@ import io.reactivex.Flowable;
 import io.reactivex.Single;
 import ru.playsoftware.j2meloader.applist.AppItem;
 
-@Dao
-public interface AppItemDao {
+/** Hand-written replacement of the Room DAO, same methods. */
+public class AppItemDao {
+	private final AppDatabase db;
 
-	@RawQuery(observedEntities = AppItem.class)
-	Flowable<List<AppItem>> getAll(SupportSQLiteQuery query);
+	AppItemDao(AppDatabase db) {
+		this.db = db;
+	}
 
-	@RawQuery(observedEntities = AppItem.class)
-	Single<List<AppItem>> getAllSingle(SupportSQLiteQuery query);
+	public Flowable<List<AppItem>> getAll(MutableSortSQLiteQuery query) {
+		return db.observe(AppDatabase.APPS, () -> query(query.getSql()));
+	}
 
-	@Insert(onConflict = OnConflictStrategy.REPLACE)
-	Completable insert(AppItem item);
+	public Single<List<AppItem>> getAllSingle(MutableSortSQLiteQuery query) {
+		return Single.fromCallable(() -> query(query.getSql()));
+	}
 
-	@Insert(onConflict = OnConflictStrategy.IGNORE)
-	Completable insert(List<AppItem> items);
+	public Completable insert(AppItem item) {
+		return write(() -> insert(db.getWritableDatabase(), item, SQLiteDatabase.CONFLICT_REPLACE));
+	}
 
-	@Delete
-	Completable delete(AppItem item);
+	public Completable insert(List<AppItem> items) {
+		return write(() -> db.runInTransaction(() -> {
+			SQLiteDatabase sql = db.getWritableDatabase();
+			for (AppItem item : items) {
+				insert(sql, item, SQLiteDatabase.CONFLICT_IGNORE);
+			}
+		}));
+	}
 
-	@Delete
-	Completable delete(List<AppItem> items);
+	public Completable delete(AppItem item) {
+		return write(() -> deleteById(item.getId()));
+	}
 
-	@Query("DELETE FROM apps")
-	Completable deleteAll();
+	public Completable delete(List<AppItem> items) {
+		return write(() -> db.runInTransaction(() -> {
+			for (AppItem item : items) {
+				deleteById(item.getId());
+			}
+		}));
+	}
 
-	@Query("UPDATE apps SET folderId = :folderId WHERE id = :id")
-	Completable setFolder(int id, int folderId);
+	public Completable deleteAll() {
+		return write(() -> db.getWritableDatabase().delete(AppDatabase.APPS, null, null));
+	}
 
-	@Query("UPDATE apps SET folderId = :folderId WHERE id IN (:ids)")
-	Completable setFolderForIds(List<Integer> ids, int folderId);
+	public Completable setFolder(int id, int folderId) {
+		return write(() -> update(id, "folderId", folderId));
+	}
 
-	@Query("UPDATE apps SET title = :title WHERE id = :id")
-	Completable rename(int id, String title);
+	public Completable setFolderForIds(List<Integer> ids, int folderId) {
+		return write(() -> db.runInTransaction(() -> {
+			for (int id : ids) {
+				update(id, "folderId", folderId);
+			}
+		}));
+	}
 
-	@Query("UPDATE apps SET folderId = 0 WHERE folderId = :folderId")
-	void clearFolder(int folderId);
+	public Completable rename(int id, String title) {
+		return write(() -> {
+			ContentValues values = new ContentValues();
+			values.put("title", title);
+			db.getWritableDatabase().update(AppDatabase.APPS, values, "id = ?", args(id));
+		});
+	}
 
-	@Query("SELECT * FROM apps WHERE title = :name AND author = :vendor")
-	AppItem get(String name, String vendor);
+	void clearFolder(int folderId) {
+		ContentValues values = new ContentValues();
+		values.put("folderId", 0);
+		db.getWritableDatabase().update(AppDatabase.APPS, values, "folderId = ?", args(folderId));
+		db.invalidate(AppDatabase.APPS);
+	}
 
-	@Query("SELECT * FROM apps WHERE id = :id")
-	AppItem get(int id);
+	public AppItem get(String name, String vendor) {
+		List<AppItem> list = query("SELECT * FROM apps WHERE title = ? AND author = ?", name, vendor);
+		return list.isEmpty() ? null : list.get(0);
+	}
+
+	public AppItem get(int id) {
+		List<AppItem> list = query("SELECT * FROM apps WHERE id = ?", String.valueOf(id));
+		return list.isEmpty() ? null : list.get(0);
+	}
+
+	private Completable write(Runnable action) {
+		return Completable.fromAction(() -> {
+			action.run();
+			db.invalidate(AppDatabase.APPS);
+		});
+	}
+
+	private void update(int id, String column, int value) {
+		ContentValues values = new ContentValues();
+		values.put(column, value);
+		db.getWritableDatabase().update(AppDatabase.APPS, values, "id = ?", args(id));
+	}
+
+	private void deleteById(int id) {
+		db.getWritableDatabase().delete(AppDatabase.APPS, "id = ?", args(id));
+	}
+
+	private static String[] args(int id) {
+		return new String[]{String.valueOf(id)};
+	}
+
+	private static void insert(SQLiteDatabase sql, AppItem item, int conflict) {
+		ContentValues values = new ContentValues();
+		if (item.getId() != 0) {
+			values.put("id", item.getId());
+		}
+		values.put("imagePath", item.getImagePath());
+		values.put("title", item.getTitle());
+		values.put("author", item.getAuthor());
+		values.put("version", item.getVersion());
+		values.put("path", item.getPath());
+		values.put("folderId", item.getFolderId());
+		long id = sql.insertWithOnConflict(AppDatabase.APPS, null, values, conflict);
+		if (id > 0 && item.getId() == 0) {
+			item.setId((int) id);
+		}
+	}
+
+	private List<AppItem> query(String sql, String... args) {
+		Cursor c = db.getReadableDatabase().rawQuery(sql, args);
+		try {
+			List<AppItem> list = new ArrayList<>(c.getCount());
+			int id = c.getColumnIndexOrThrow("id");
+			int imagePath = c.getColumnIndexOrThrow("imagePath");
+			int title = c.getColumnIndexOrThrow("title");
+			int author = c.getColumnIndexOrThrow("author");
+			int version = c.getColumnIndexOrThrow("version");
+			int path = c.getColumnIndexOrThrow("path");
+			int folderId = c.getColumnIndexOrThrow("folderId");
+			while (c.moveToNext()) {
+				AppItem item = new AppItem(c.getString(path), c.getString(title),
+						c.getString(author), c.getString(version));
+				item.setId(c.getInt(id));
+				item.setImagePath(c.getString(imagePath));
+				item.setFolderId(c.getInt(folderId));
+				list.add(item);
+			}
+			return list;
+		} finally {
+			c.close();
+		}
+	}
 }

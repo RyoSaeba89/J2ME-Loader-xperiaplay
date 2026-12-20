@@ -18,8 +18,8 @@ package ru.playsoftware.j2meloader.config;
 
 import java.io.File;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
+import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
 import ru.playsoftware.j2meloader.util.FileUtils;
 
 public class Profile implements Comparable<Profile> {

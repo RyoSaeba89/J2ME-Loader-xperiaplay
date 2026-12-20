@@ -14,7 +14,7 @@
         android:orientation="vertical">
 
         <!-- Screen -->
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <android.support.constraint.ConstraintLayout
             android:id="@+id/screen_config_root"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -101,7 +101,7 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/screen_config_options_title" />
 
-            <androidx.appcompat.widget.AppCompatCheckBox
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/keep_aspect_ratio_toggle"
                 android:layout_width="0dp"
                 android:layout_height="@dimen/height_config_row"
@@ -244,7 +244,7 @@
                 app:layout_constraintStart_toEndOf="@+id/barrier_screen_config"
                 app:layout_constraintTop_toBottomOf="@+id/screen_gravity_hint" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/filtering_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -255,7 +255,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/scale_type_hint" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/immediate_processing_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -341,7 +341,7 @@
                     app:srcCompat="@drawable/ic_add" />
             </LinearLayout>
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/parallel_screen_redrawing_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -354,7 +354,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/shader_root"
                 tools:visibility="visible" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/force_fullscreen_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -365,7 +365,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/parallel_screen_redrawing_toggle" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/show_fps_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -409,7 +409,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/show_fps_toggle"
                 tools:ignore="UnusedAttribute" />
 
-            <androidx.constraintlayout.widget.Barrier
+            <android.support.constraint.Barrier
                 android:id="@+id/barrier_screen_config"
                 android:layout_width="10dp"
                 android:layout_height="match_parent"
@@ -417,10 +417,10 @@
                 app:constraint_referenced_ids="scale_ratio_hint,select_screen_background_color,screen_orientation_hint,scale_type_hint,graphical_mode_hint,fps_limit_hint,screen_gravity_hint" />
 
 
-        </androidx.constraintlayout.widget.ConstraintLayout><!-- Screen -->
+        </android.support.constraint.ConstraintLayout><!-- Screen -->
 
         <!-- Font -->
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <android.support.constraint.ConstraintLayout
             android:id="@+id/font_config_root"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -527,7 +527,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/font_size_medium" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/show_font_sizes_in_scaled_pixels_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -537,7 +537,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/show_font_size_presets" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/enable_anti_aliasing_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -547,10 +547,10 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/show_font_sizes_in_scaled_pixels_toggle" />
 
-        </androidx.constraintlayout.widget.ConstraintLayout><!-- Font -->
+        </android.support.constraint.ConstraintLayout><!-- Font -->
 
         <!-- Input -->
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <android.support.constraint.ConstraintLayout
             android:id="@+id/input_config_root"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -568,7 +568,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/enable_touch_input_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -637,7 +637,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/buttons_layout_hint" />
 
             <!-- Virtual Keyboard settings -->
-            <androidx.constraintlayout.widget.Group
+            <android.support.constraint.Group
                 android:id="@+id/virtual_keyboard_config_group"
                 android:layout_width="0dp"
                 android:layout_height="0dp"
@@ -651,7 +651,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/show_key_mappings"
                 tools:visibility="visible" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/show_virtual_keyboard_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -706,7 +706,7 @@
             <!-- End key shape type -->
 
             <!-- Keys vibration feedback -->
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/enable_haptic_feedback_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -745,7 +745,7 @@
                 app:layout_constraintStart_toEndOf="@+id/input_config_barrier"
                 app:layout_constraintTop_toBottomOf="@+id/enable_haptic_feedback_toggle" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/force_opacity_for_offscreen_keys_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -957,7 +957,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/keyboard_pressed_button_background_color_hex"
                 tools:ignore="UnusedAttribute" />
 
-            <androidx.constraintlayout.widget.Barrier
+            <android.support.constraint.Barrier
                 android:id="@+id/input_config_barrier"
                 android:layout_width="10dp"
                 android:layout_height="match_parent"
@@ -966,10 +966,10 @@
 
             <!-- Key colors -->
             <!-- Keyboard settings -->
-        </androidx.constraintlayout.widget.ConstraintLayout><!-- Input -->
+        </android.support.constraint.ConstraintLayout><!-- Input -->
 
         <!-- Audio -->
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <android.support.constraint.ConstraintLayout
             android:id="@+id/audio_config_root"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -1020,10 +1020,10 @@
                     android:contentDescription="@string/browse"
                     app:srcCompat="@drawable/ic_add" />
             </LinearLayout>
-        </androidx.constraintlayout.widget.ConstraintLayout><!-- Audio -->
+        </android.support.constraint.ConstraintLayout><!-- Audio -->
 
         <!-- Other -->
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <android.support.constraint.ConstraintLayout
             android:id="@+id/other_config_root"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -1041,7 +1041,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/disable_pause_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -1054,7 +1054,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/config_other_title"
                 app:layout_constraintWidth_min="wrap" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <android.support.v7.widget.SwitchCompat
                 android:id="@+id/force_disable_lighting_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -1066,10 +1066,10 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/disable_pause_toggle" />
 
-        </androidx.constraintlayout.widget.ConstraintLayout>
+        </android.support.constraint.ConstraintLayout>
 
         <!-- System Properties -->
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <android.support.constraint.ConstraintLayout
             android:id="@+id/system_properties_config_root"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -1109,7 +1109,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/update_encoding"
                 tools:ignore="UnusedAttribute" />
 
-        </androidx.constraintlayout.widget.ConstraintLayout><!-- System Properties -->
+        </android.support.constraint.ConstraintLayout><!-- System Properties -->
     </LinearLayout>
 
 </ScrollView>

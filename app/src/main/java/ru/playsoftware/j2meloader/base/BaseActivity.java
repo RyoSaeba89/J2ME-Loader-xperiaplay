@@ -2,25 +2,33 @@ package ru.playsoftware.j2meloader.base;
 
 import static ru.playsoftware.j2meloader.util.Constants.PREF_BLACK_BACKGROUND;
 
+import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
-import android.os.Build;
 import android.os.Bundle;
-import android.view.View;
 
-import androidx.activity.EdgeToEdge;
-import androidx.activity.SystemBarStyle;
-import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
-import androidx.preference.PreferenceManager;
+import android.support.annotation.Nullable;
+import android.support.v7.app.AppCompatActivity;
+import android.support.v7.preference.PreferenceManager;
 
 import ru.playsoftware.j2meloader.R;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultCallback;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultContract;
+import ru.playsoftware.j2meloader.compat.result.ActivityResultLauncher;
+import ru.playsoftware.j2meloader.compat.result.ActivityResults;
 
 public class BaseActivity extends AppCompatActivity {
+	private final ActivityResults results = new ActivityResults(new ActivityResults.Host() {
+		@Override
+		public Context getContext() {
+			return BaseActivity.this;
+		}
+
+		@Override
+		public void startActivityForResult(Intent intent, int requestCode) {
+			BaseActivity.this.startActivityForResult(intent, requestCode);
+		}
+	});
 
 	@Override
 	protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -29,18 +37,17 @@ public class BaseActivity extends AppCompatActivity {
 			getTheme().applyStyle(R.style.ThemeOverlay_App_Dark, true);
 		}
 		super.onCreate(savedInstanceState);
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-			EdgeToEdge.enable(
-					this,
-					SystemBarStyle.dark(ContextCompat.getColor(this, R.color.primary)),
-					SystemBarStyle.dark(Color.BLACK)
-			);
-			View view = findViewById(android.R.id.content);
-			ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
-				Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-				v.setPadding(insets.left, insets.top, insets.right, insets.bottom);
-				return WindowInsetsCompat.CONSUMED;
-			});
+	}
+
+	protected <I, O> ActivityResultLauncher<I> registerForActivityResult(
+			ActivityResultContract<I, O> contract, ActivityResultCallback<O> callback) {
+		return results.register(contract, callback);
+	}
+
+	@Override
+	protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+		if (!results.dispatch(requestCode, resultCode, data)) {
+			super.onActivityResult(requestCode, resultCode, data);
 		}
 	}
 }
