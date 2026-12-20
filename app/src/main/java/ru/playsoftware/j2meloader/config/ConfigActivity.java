@@ -590,14 +590,12 @@ public class ConfigActivity extends BaseActivity implements View.OnClickListener
 		screenPresets.clear();
 		customPresets.clear();
 
-		screenPresets.add("128 x 128");
-		screenPresets.add("128 x 160");
-		screenPresets.add("132 x 176");
-		screenPresets.add("176 x 220");
-		screenPresets.add("240 x 320");
-		screenPresets.add("352 x 416");
-		screenPresets.add("640 x 360");
-		screenPresets.add("800 x 480");
+		// common J2ME phone screens, portrait and landscape (Nokia S40/S60, Sony Ericsson, ...)
+		for (String size : new String[]{"128 x 128", "128 x 160", "132 x 176", "176 x 208",
+				"176 x 220", "208 x 208", "240 x 320", "320 x 240", "240 x 400", "400 x 240",
+				"320 x 480", "480 x 320", "352 x 416", "360 x 640", "640 x 360", "480 x 800", "800 x 480"}) {
+			screenPresets.add(size);
+		}
 
 		if (w > h) {
 			screenPresets.add(h * 3 / 4 + RESOLUTION_TEMPLATE + h);
