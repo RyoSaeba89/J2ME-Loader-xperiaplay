@@ -19,9 +19,20 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="actionOverflowMenuStyle">@style/Widget.AppTheme.OverflowMenu</item>
+        <!-- 2.3: the in-game menu panel draws no background over the game: paint the list itself -->
+        <item name="panelMenuListTheme">@style/Theme.AppTheme.CompactMenu</item>
         <item name="textAppearancePopupMenuHeader">@style/PopupMenuTextAppearanceHeader</item>
         <item name="textAppearanceSmallPopupMenu">@style/PopupMenuTextAppearanceSmall</item>
         <item name="textAppearanceLargePopupMenu">@style/PopupMenuTextAppearanceLarge</item>
+    </style>
+
+    <style name="Theme.AppTheme.CompactMenu" parent="Theme.AppCompat.CompactMenu">
+        <item name="android:listViewStyle">@style/Widget.AppTheme.ListView.Menu</item>
+    </style>
+
+    <style name="Widget.AppTheme.ListView.Menu" parent="Widget.AppCompat.ListView.Menu">
+        <item name="android:background">@android:color/white</item>
+        <item name="android:cacheColorHint">@android:color/white</item>
     </style>
 
     <style name="Widget.AppTheme.OverflowMenu" parent="Widget.AppCompat.Light.PopupMenu.Overflow">
