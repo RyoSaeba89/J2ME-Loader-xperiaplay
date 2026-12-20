@@ -1,3 +1,18 @@
+# J2ME-Loader for Android 2.3 / Xperia Play
+
+Unofficial port of J2ME Loader 1.9.1 (upstream master) to **Android 2.3 (API 10)**, made for the
+Sony Ericsson **Xperia Play** (R800i). Not affiliated with the upstream project: report bugs of this
+build here, not upstream.
+
+- Download: see [Releases](../../releases) (debug-signed APK, same package name as the official app:
+  it replaces any other J2ME Loader installed on the device).
+- Build steps, what was replaced and Dalvik pitfalls: [PORT-ANDROID-2.3.md](PORT-ANDROID-2.3.md).
+- Port branch: `xperiaplay`. `master` mirrors upstream.
+
+The upstream README follows.
+
+---
+
 # J2ME-Loader 
 
 [![Crowdin](https://d322cqt584bo4o.cloudfront.net/j2me-loader/localized.svg)](https://crowdin.com/project/j2me-loader)
