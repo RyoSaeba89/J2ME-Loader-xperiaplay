@@ -40,3 +40,7 @@
 -keep class com.arthenica.mobileffmpeg.** { *; }
 -keep class org.acra.attachment.DefaultAttachmentProvider { *; }
 -keep class ru.playsoftware.j2meloader.crashes.models.* { *; }
+
+# Android 2.3: R8 optimizations (class merging, array type sharpening) emit code that
+# the Dalvik verifier rejects (VerifyError "invalid aput-object"). Shrink only.
+-dontoptimize

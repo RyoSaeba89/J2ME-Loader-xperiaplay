@@ -48,7 +48,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("release")
+            // no keystore.properties: sign with the debug key so the APK installs
+            signingConfig = signingConfigs.getByName(
+                if (rootProject.file("keystore.properties").exists()) "release" else "debug")
         }
         debug {
             applicationIdSuffix = ".debug"
