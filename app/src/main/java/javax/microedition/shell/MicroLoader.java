@@ -53,6 +53,8 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import com.android.dx.command.dexer.Main;
+
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Display;
 import javax.microedition.lcdui.Displayable;
@@ -172,7 +174,6 @@ public class MicroLoader {
 	MIDlet loadMIDlet(String mainClass) throws ClassNotFoundException, InstantiationException,
 			IllegalAccessException, NoSuchMethodException, InvocationTargetException, IOException {
 		if (BuildConfig.FULL_EMULATOR) {
-			File dexSource = new File(appDir, Config.MIDLET_DEX_FILE);
 			File codeCacheDir = ContextCompat.getCodeCacheDir(context);
 			File dexOptDir = new File(codeCacheDir, Config.DEX_OPT_CACHE_DIR);
 			if (dexOptDir.exists()) {
@@ -180,28 +181,42 @@ public class MicroLoader {
 			} else if (!dexOptDir.mkdir()) {
 				throw new IOException("Can't create directory: [" + dexOptDir + ']');
 			}
-			// Dalvik 2.3 cannot open a raw dex (stub until 4.0): wrap it as classes.dex in a jar,
-			// like legacy 1.4.x did. The optimized "<name>.dex" goes to dexOptDir.
+			// Dalvik 2.3 cannot open a raw dex (stub until 4.0): wrap each one as classes.dex in
+			// a jar, like legacy 1.4.x did. The optimized "<name>.dex" goes to dexOptDir.
+			// The installer splits big apps into converted.dex, converted2.dex, ... (--batch-bytes).
 			File dexSrcDir = new File(codeCacheDir, "dex_src");
 			if (dexSrcDir.exists()) {
 				FileUtils.clearDirectory(dexSrcDir);
 			} else if (!dexSrcDir.mkdir()) {
 				throw new IOException("Can't create directory: [" + dexSrcDir + ']');
 			}
-			File dexCache = new File(dexSrcDir, appDirName + ".jar");
-			try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(dexCache));
-				 FileInputStream in = new FileInputStream(dexSource)) {
-				zos.putNextEntry(new ZipEntry("classes.dex"));
-				IOUtils.copy(in, zos);
-				zos.closeEntry();
+			StringBuilder dexPath = new StringBuilder();
+			for (int i = 0; ; i++) {
+				File dexSource = new File(appDir, Main.dexFileName(Config.MIDLET_DEX_FILE, i));
+				if (!dexSource.isFile()) {
+					break;
+				}
+				File dexCache = new File(dexSrcDir, appDirName + (i + 1) + ".jar");
+				try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(dexCache));
+					 FileInputStream in = new FileInputStream(dexSource)) {
+					zos.putNextEntry(new ZipEntry("classes.dex"));
+					IOUtils.copy(in, zos);
+					zos.closeEntry();
+				}
+				if (!dexCache.setReadOnly()) {
+					throw new IOException("Can't set readOnly flag for dex cache file");
+				}
+				if (i > 0) {
+					dexPath.append(File.pathSeparatorChar);
+				}
+				dexPath.append(dexCache.getAbsolutePath());
 			}
-			if (!dexCache.setReadOnly()) {
-				throw new IOException("Can't set readOnly flag for dex cache file");
+			if (dexPath.length() == 0) {
+				throw new IOException("No dex file in: [" + appDir + ']');
 			}
-			dexSource = dexCache;
-			ClassLoader loader = new AppClassLoader(dexSource.getAbsolutePath(),
+			ClassLoader loader = new AppClassLoader(dexPath.toString(),
 					dexOptDir.getAbsolutePath(), context.getClassLoader(), appDir);
-			Log.i(TAG, "loadMIDletList main: " + mainClass + " from dex:" + dexSource.getPath());
+			Log.i(TAG, "loadMIDletList main: " + mainClass + " from dex:" + dexPath);
 			//noinspection unchecked
 			Class<MIDlet> clazz = (Class<MIDlet>) loader.loadClass(mainClass);
 			Constructor<MIDlet> init = clazz.getDeclaredConstructor();

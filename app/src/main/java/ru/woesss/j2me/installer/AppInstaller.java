@@ -276,6 +276,8 @@ public class AppInstaller {
 			throw new ConverterException("Can't create cache dir");
 		}
 		tmpDir = new File(targetDir.getParent(), ".tmp");
+		// a failed install may leave dex parts behind: they would load with the next app
+		if (tmpDir.isDirectory()) FileUtils.clearDirectory(tmpDir);
 		if (!tmpDir.isDirectory() && !tmpDir.mkdirs())
 			throw new ConverterException("Can't create directory: '" + targetDir + "'");
 		if (srcJar == null) {
@@ -288,7 +290,8 @@ public class AppInstaller {
 			}
 		}
 		try {
-			Main.main(new String[]{"--no-optimize", "--core-library",
+			// one dex per ~64 KB of classes keeps dx within a 32 MB heap (Android 2.3), any jar size
+			Main.main(new String[]{"--no-optimize", "--core-library", "--batch-bytes=65536",
 					"--output=" + tmpDir + Config.MIDLET_DEX_FILE,
 					srcJar.getAbsolutePath()});
 		} catch (Throwable e) {
