@@ -35,6 +35,7 @@ import android.support.v7.preference.PreferenceManager;
 
 import java.io.BufferedOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -49,6 +50,8 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Display;
@@ -64,8 +67,6 @@ import javax.microedition.util.ContextHolder;
 import io.reactivex.SingleObserver;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
-import kotlin.io.ConstantsKt;
-import kotlin.io.FilesKt;
 import ru.playsoftware.j2meloader.BuildConfig;
 import ru.playsoftware.j2meloader.config.Config;
 import ru.playsoftware.j2meloader.config.ProfileModel;
@@ -179,8 +180,21 @@ public class MicroLoader {
 			} else if (!dexOptDir.mkdir()) {
 				throw new IOException("Can't create directory: [" + dexOptDir + ']');
 			}
-			File dexCache = new File(dexOptDir, appDirName);
-			FilesKt.copyTo(dexSource, dexCache, true, ConstantsKt.DEFAULT_BUFFER_SIZE);
+			// Dalvik 2.3 cannot open a raw dex (stub until 4.0): wrap it as classes.dex in a jar,
+			// like legacy 1.4.x did. The optimized "<name>.dex" goes to dexOptDir.
+			File dexSrcDir = new File(codeCacheDir, "dex_src");
+			if (dexSrcDir.exists()) {
+				FileUtils.clearDirectory(dexSrcDir);
+			} else if (!dexSrcDir.mkdir()) {
+				throw new IOException("Can't create directory: [" + dexSrcDir + ']');
+			}
+			File dexCache = new File(dexSrcDir, appDirName + ".jar");
+			try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(dexCache));
+				 FileInputStream in = new FileInputStream(dexSource)) {
+				zos.putNextEntry(new ZipEntry("classes.dex"));
+				IOUtils.copy(in, zos);
+				zos.closeEntry();
+			}
 			if (!dexCache.setReadOnly()) {
 				throw new IOException("Can't set readOnly flag for dex cache file");
 			}
