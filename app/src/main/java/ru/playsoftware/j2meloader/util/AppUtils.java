@@ -37,6 +37,8 @@ import ru.woesss.j2me.jar.Descriptor;
 
 public class AppUtils {
 	private static final String TAG = AppUtils.class.getSimpleName();
+	/** Converted app of J2ME Loader 1.4.x (legacy branch), which shares the work dir. */
+	private static final String LEGACY_DEX_FILE = "converted.jar";
 
 	private static ArrayList<AppItem> getAppsList(@NonNull List<String> appFolders) {
 		ArrayList<AppItem> apps = new ArrayList<>();
@@ -51,6 +53,7 @@ public class AppUtils {
 			}
 			File dex = new File(appFolder, Config.MIDLET_DEX_FILE);
 			if (!dex.isFile()) {
+				if (new File(appFolder, LEGACY_DEX_FILE).isFile()) continue; // keep it: still runs in the legacy app
 				FileUtils.deleteDirectory(appFolder);
 				continue;
 			}
@@ -93,6 +96,7 @@ public class AppUtils {
 			}
 			File dex = new File(appDir, Config.MIDLET_DEX_FILE);
 			if (!dex.isFile()) {
+				if (new File(appDir, LEGACY_DEX_FILE).isFile()) continue; // keep it: still runs in the legacy app
 				FileUtils.deleteDirectory(appDir);
 				continue;
 			}
