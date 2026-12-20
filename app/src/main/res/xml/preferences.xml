@@ -16,42 +16,42 @@
         android:title="@string/pref_language"
         app:persistent="false"
         android:summary="%s" />
-    <SwitchPreferenceCompat
+    <CheckBoxPreference
         android:defaultValue="false"
         android:icon="@drawable/ic_setting_black_background"
         android:key="pref_black_background"
         android:summary="@string/pref_black_background_summary"
         android:title="@string/pref_black_background_title" />
-    <SwitchPreferenceCompat
+    <CheckBoxPreference
         android:defaultValue="false"
         android:icon="@drawable/ic_setting_enable_action_bar"
         android:key="pref_actionbar_switch"
         android:summary="@string/pref_enable_actionbar_summary"
         android:title="@string/pref_enable_actionbar_title" />
-    <SwitchPreferenceCompat
+    <CheckBoxPreference
         android:defaultValue="false"
         android:icon="@drawable/ic_setting_enable_statusbar"
         android:key="pref_statusbar_switch"
         android:summary="@string/pref_enable_actionbar_summary"
         android:title="@string/pref_enable_statusbar_title" />
-    <SwitchPreferenceCompat
+    <CheckBoxPreference
         android:defaultValue="false"
         android:icon="@drawable/ic_setting_add_cutout_area"
         android:key="pref_add_cutout_area"
         android:title="@string/pref_add_cutout_area_title"
         android:enabled="true" />
-    <SwitchPreferenceCompat
+    <CheckBoxPreference
         android:defaultValue="false"
         android:icon="@drawable/ic_setting_keep_screen_on"
         android:key="pref_wakelock_switch"
         android:title="@string/pref_wakelock_title" />
-    <SwitchPreferenceCompat
+    <CheckBoxPreference
         android:defaultValue="false"
         android:icon="@drawable/ic_setting_screenshot"
         android:key="pref_screenshot_switch"
         android:title="@string/pref_screenshot_title"
         android:summary="@string/pref_screenshot_summary"/>
-    <SwitchPreferenceCompat
+    <CheckBoxPreference
         android:defaultValue="true"
         android:icon="@drawable/ic_setting_enable_vibration"
         android:key="pref_vibration_switch"
@@ -71,13 +71,13 @@
         android:summary="@string/pref_backup_summary"
         android:title="@string/pref_backup" />
     <PreferenceCategory android:title="@string/pref_category_experimental">
-        <SwitchPreferenceCompat
+        <CheckBoxPreference
             android:key="pref_keyphone_switch"
             app:defaultValue="false"
             android:icon="@drawable/ic_setting_keyphone"
             android:title="@string/pref_keyphone_title"
             android:summary="@string/pref_keyphone_summary" />
-        <SwitchPreferenceCompat
+        <CheckBoxPreference
             android:key="micro3d_using_message"
             app:defaultValue="false"
             android:icon="@drawable/ic_setting_message"

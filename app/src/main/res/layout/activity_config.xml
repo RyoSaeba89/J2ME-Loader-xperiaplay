@@ -242,7 +242,7 @@
                 app:layout_constraintStart_toEndOf="@+id/barrier_screen_config"
                 app:layout_constraintTop_toBottomOf="@+id/screen_gravity_hint" />
 
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/filtering_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -253,7 +253,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/scale_type_hint" />
 
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/immediate_processing_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -339,7 +339,7 @@
                     app:srcCompat="@drawable/ic_add" />
             </LinearLayout>
 
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/parallel_screen_redrawing_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -352,7 +352,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/shader_root"
                 tools:visibility="visible" />
 
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/force_fullscreen_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -363,7 +363,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/parallel_screen_redrawing_toggle" />
 
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/show_fps_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -525,7 +525,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/font_size_medium" />
 
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/show_font_sizes_in_scaled_pixels_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -535,7 +535,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/show_font_size_presets" />
 
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/enable_anti_aliasing_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -566,7 +566,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/enable_touch_input_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -649,7 +649,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/show_key_mappings"
                 tools:visibility="visible" />
 
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/show_virtual_keyboard_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -704,7 +704,7 @@
             <!-- End key shape type -->
 
             <!-- Keys vibration feedback -->
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/enable_haptic_feedback_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -743,7 +743,7 @@
                 app:layout_constraintStart_toEndOf="@+id/input_config_barrier"
                 app:layout_constraintTop_toBottomOf="@+id/enable_haptic_feedback_toggle" />
 
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/force_opacity_for_offscreen_keys_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -1039,7 +1039,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/disable_pause_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
@@ -1052,7 +1052,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/config_other_title"
                 app:layout_constraintWidth_min="wrap" />
 
-            <android.support.v7.widget.SwitchCompat
+            <android.support.v7.widget.AppCompatCheckBox
                 android:id="@+id/force_disable_lighting_toggle"
                 style="@style/SwitchStyle"
                 android:layout_width="0dp"
