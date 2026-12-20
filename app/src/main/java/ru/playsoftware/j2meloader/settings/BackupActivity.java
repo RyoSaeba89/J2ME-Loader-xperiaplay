@@ -125,7 +125,7 @@ public class BackupActivity extends BaseActivity {
 		PackageManager packageManager = getPackageManager();
 		Intent intent = packageManager.getLaunchIntentForPackage(getPackageName());
 		ComponentName componentName = intent.getComponent();
-		Intent mainIntent = Intent.makeRestartActivityTask(componentName);
+		Intent mainIntent = android.support.v4.content.IntentCompat.makeRestartActivityTask(componentName);
 		// Required for API 34 and later
 		// Ref: https://developer.android.com/about/versions/14/behavior-changes-14#safer-intents
 		mainIntent.setPackage(getPackageName());

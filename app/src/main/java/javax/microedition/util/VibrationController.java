@@ -30,13 +30,13 @@ public class VibrationController {
 	public boolean vibrate(int duration) {
 		for (int id : InputDevice.getDeviceIds()) {
 			Vibrator vibrator = getVibrator(id);
-			if (vibrator == null || !vibrator.hasVibrator()) {
+			if (!hasVibrator(vibrator)) {
 				continue;
 			}
 			handleVibration(vibrator, duration);
 			return true;
 		}
-		if (systemVibrator == null || !systemVibrator.hasVibrator()) {
+		if (!hasVibrator(systemVibrator)) {
 			return false;
 		}
 		handleVibration(systemVibrator, duration);
@@ -57,20 +57,28 @@ public class VibrationController {
 		long[] pattern = {0, durationOn, Math.max(durationOff, 0)};
 		for (int id : InputDevice.getDeviceIds()) {
 			Vibrator vibrator = getVibrator(id);
-			if (vibrator == null || !vibrator.hasVibrator()) {
+			if (!hasVibrator(vibrator)) {
 				continue;
 			}
 			vibrator.vibrate(pattern, 1);
 			return;
 		}
-		if (systemVibrator == null || !systemVibrator.hasVibrator()) {
+		if (!hasVibrator(systemVibrator)) {
 			return;
 		}
 		systemVibrator.vibrate(pattern, 1);
 	}
 
+	private static boolean hasVibrator(Vibrator vibrator) {
+		// Vibrator.hasVibrator() is API 11
+		return vibrator != null && (android.os.Build.VERSION.SDK_INT < 11 || vibrator.hasVibrator());
+	}
+
 	@SuppressWarnings("deprecation")
 	private static Vibrator getVibrator(int id) {
+		if (android.os.Build.VERSION.SDK_INT < 16) { // InputDevice.getVibrator() is API 16
+			return null;
+		}
 		// The deprecated method uses all device motors
 		InputDevice device = InputDevice.getDevice(id);
 		if (device == null ||

@@ -70,7 +70,9 @@ public abstract class AbstractSoftKeysBar {
 			lv.setOnItemClickListener(this::onMenuItemClick);
 			popup.setOnDismissListener(() -> adapter.clear());
 		}
-		adapter.addAll(skip == 0 ? commands : commands.subList(skip, commands.size()));
+		for (Command c : skip == 0 ? commands : commands.subList(skip, commands.size())) {
+			adapter.add(c); // ArrayAdapter.addAll is API 11
+		}
 		return popup;
 	}
 

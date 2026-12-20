@@ -251,7 +251,9 @@ public class KeyMapper {
 	}
 
 	public static boolean isGamepadEvent(MotionEvent event) {
-		return event.isFromSource(InputDevice.SOURCE_JOYSTICK);
+		// joystick axes exist from API 12 (callers are API 12+ generic-motion paths)
+		return android.os.Build.VERSION.SDK_INT >= 12
+				&& (event.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
 	}
 
 	public static int getRightStickMask(MotionEvent event) {

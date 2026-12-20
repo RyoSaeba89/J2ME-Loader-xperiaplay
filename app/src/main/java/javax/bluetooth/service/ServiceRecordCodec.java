@@ -22,7 +22,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 
 import javax.bluetooth.DataElement;
@@ -35,7 +34,7 @@ public final class ServiceRecordCodec {
 
 	private static final int MAX_ELEMENTS = 1024;
 	private static final int MAX_STRING_LENGTH = 64 * 1024;
-	private static final Charset UTF_8 = StandardCharsets.UTF_8;
+	private static final Charset UTF_8 = Charset.forName("UTF-8") /* StandardCharsets is API 19 */;
 
 	private ServiceRecordCodec() {
 	}

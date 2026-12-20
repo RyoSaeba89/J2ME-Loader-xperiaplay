@@ -201,7 +201,7 @@ public class KeyMapperActivity extends BaseActivity implements View.OnClickListe
 			case KeyMapper.AXIS_LEFT_STICK_DOWN -> "AXIS_LEFT_STICK_DOWN";
 			case KeyMapper.AXIS_LEFT_STICK_LEFT -> "AXIS_LEFT_STICK_LEFT";
 			case KeyMapper.AXIS_LEFT_STICK_RIGHT -> "AXIS_LEFT_STICK_RIGHT";
-			default -> KeyEvent.keyCodeToString(keyCode);
+			default -> keyCodeToString(keyCode);
 		};
 	}
 
@@ -341,5 +341,21 @@ public class KeyMapperActivity extends BaseActivity implements View.OnClickListe
 	protected void onDestroy() {
 		binding = null;
 		super.onDestroy();
+	}
+
+	// KeyEvent.keyCodeToString is API 12
+	private static String keyCodeToString(int keyCode) {
+		if (android.os.Build.VERSION.SDK_INT >= 12) {
+			return KeyEvent.keyCodeToString(keyCode);
+		}
+		for (java.lang.reflect.Field f : KeyEvent.class.getFields()) {
+			try {
+				if (f.getName().startsWith("KEYCODE_") && f.getType() == int.class && f.getInt(null) == keyCode) {
+					return f.getName();
+				}
+			} catch (IllegalAccessException ignored) {
+			}
+		}
+		return String.valueOf(keyCode);
 	}
 }

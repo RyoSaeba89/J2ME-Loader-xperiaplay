@@ -592,7 +592,9 @@ public abstract class Canvas extends Displayable {
 			innerView.getHolder().addCallback(callback);
 			innerView.setOnTouchListener(callback);
 			innerView.setOnKeyListener(callback);
-			innerView.setOnGenericMotionListener(callback);
+			if (android.os.Build.VERSION.SDK_INT >= 12) {
+				innerView.setOnGenericMotionListener(callback);
+			}
 			innerView.setFocusableInTouchMode(true);
 			layout.addView(innerView);
 			innerView.requestFocus();

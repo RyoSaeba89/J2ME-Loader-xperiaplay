@@ -16,7 +16,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
+import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
@@ -32,6 +32,7 @@ import ru.playsoftware.j2meloader.config.Config;
 import ru.playsoftware.j2meloader.util.FileUtils;
 
 public class BackupManager {
+	private static final Charset UTF_8 = Charset.forName("UTF-8"); // StandardCharsets is API 19
 	private static final String TAG = BackupManager.class.getSimpleName();
 	private static final Gson GSON = new Gson();
 
@@ -189,7 +190,7 @@ public class BackupManager {
 		manifest.dbVersion = dbVersion;
 
 		out.putNextEntry(new ZipEntry(MANIFEST_ENTRY));
-		out.write(GSON.toJson(manifest).getBytes(StandardCharsets.UTF_8));
+		out.write(GSON.toJson(manifest).getBytes(UTF_8));
 		out.closeEntry();
 	}
 
@@ -209,7 +210,7 @@ public class BackupManager {
 			}
 			Manifest manifest;
 			try (InputStream in = zip.getInputStream(manifestEntry);
-				 InputStreamReader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+				 InputStreamReader reader = new InputStreamReader(in, UTF_8)) {
 				manifest = GSON.fromJson(reader, Manifest.class);
 			}
 			if (manifest == null || !FORMAT.equals(manifest.format)) {

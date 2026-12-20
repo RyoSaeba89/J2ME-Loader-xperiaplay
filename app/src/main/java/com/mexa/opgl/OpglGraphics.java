@@ -446,7 +446,7 @@ public class OpglGraphics {
 		this.gl = (GL11) eglContext.getGL();
 		int error = egl.eglGetError();
 		if (error != EGL10.EGL_SUCCESS) {
-			throw new RuntimeException("EGL filed: " + GLUtils.getEGLErrorString(error));
+			throw new RuntimeException("EGL filed: " + "0x" + Integer.toHexString(error));
 		}
 		this.executor = Executors.newSingleThreadExecutor(r -> new Thread(r, "OpglRenderer"));
 	}

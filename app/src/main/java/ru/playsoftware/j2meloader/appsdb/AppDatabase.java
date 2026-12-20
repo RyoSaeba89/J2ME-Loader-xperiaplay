@@ -44,8 +44,17 @@ public class AppDatabase extends SQLiteOpenHelper {
 	private final AppItemDao appItemDao = new AppItemDao(this);
 	private final AppFolderDao appFolderDao = new AppFolderDao(this);
 
+	private final String path;
+
 	private AppDatabase(String path) {
 		super(EmulatorApplication.getInstance(), path, null, VERSION);
+		this.path = path;
+	}
+
+	/** SQLiteOpenHelper.getDatabaseName() is API 14. */
+	@Override
+	public String getDatabaseName() {
+		return path;
 	}
 
 	public AppItemDao appItemDao() {

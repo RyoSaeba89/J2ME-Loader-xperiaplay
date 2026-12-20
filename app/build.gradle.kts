@@ -21,7 +21,7 @@ android {
         versionCode = 103
         versionName = "1.9.1"
         resValue("string", "app_name", rootProject.name)
-        vectorDrawables.useSupportLibrary = true
+        // no vectorDrawables.useSupportLibrary: AGP renders PNGs, which Android 2.3 can load anywhere
     }
 
     @Suppress("UnstableApiUsage")

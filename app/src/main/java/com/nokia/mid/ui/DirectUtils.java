@@ -71,8 +71,15 @@ public class DirectUtils {
 	 */
 	public static Image createImage(byte[] imageData, int imageOffset, int imageLength) {
 		BitmapFactory.Options opts = new BitmapFactory.Options();
-		opts.inMutable = true;
-		Bitmap bitmap = BitmapFactory.decodeByteArray(imageData, imageOffset, imageLength, opts);
+		Bitmap bitmap;
+		if (android.os.Build.VERSION.SDK_INT >= 11) {
+			opts.inMutable = true;
+			bitmap = BitmapFactory.decodeByteArray(imageData, imageOffset, imageLength, opts);
+		} else { // no inMutable before API 11: copy
+			Bitmap decoded = BitmapFactory.decodeByteArray(imageData, imageOffset, imageLength, opts);
+			bitmap = decoded.copy(Bitmap.Config.ARGB_8888, true);
+			decoded.recycle();
+		}
 		if (!bitmap.isMutable()) Log.w(DirectUtils.class.getName(), "createImage: bitmap not is mutable");
 		return new Image(bitmap);
 	}

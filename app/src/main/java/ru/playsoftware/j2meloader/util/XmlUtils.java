@@ -16,7 +16,7 @@
 
 package ru.playsoftware.j2meloader.util;
 
-import android.util.ArrayMap;
+import android.support.v4.util.ArrayMap; // android.util.ArrayMap is API 19
 import android.util.Xml;
 
 import org.xmlpull.v1.XmlPullParser;

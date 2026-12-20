@@ -5,8 +5,8 @@
     android:layout_height="?listPreferredItemHeightSmall"
     android:textAppearance="?textAppearanceListItem"
     android:gravity="center_vertical"
-    android:paddingStart="?listPreferredItemPaddingStart"
-    android:paddingEnd="?listPreferredItemPaddingEnd"
+    android:paddingStart="?listPreferredItemPaddingLeft"
+    android:paddingEnd="?listPreferredItemPaddingRight"
     android:paddingLeft="?listPreferredItemPaddingLeft"
     android:paddingRight="?listPreferredItemPaddingRight"
     tools:text="Profile (default)"/>

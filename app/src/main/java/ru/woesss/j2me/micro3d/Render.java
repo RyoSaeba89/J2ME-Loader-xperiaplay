@@ -304,11 +304,12 @@ public class Render {
 			return;
 		}
 		if (postCopy2D) {
-			targetImage.setHasAlpha(true);
+			boolean hasAlphaApi = android.os.Build.VERSION.SDK_INT >= 12; // setHasAlpha is API 12
+			if (hasAlphaApi) targetImage.setHasAlpha(true);
 			Canvas canvas = new Canvas(targetImage);
 			canvas.clipRect(gClip);
 			canvas.drawColor(0, PorterDuff.Mode.SRC);
-			targetImage.setHasAlpha(false);
+			if (hasAlphaApi) targetImage.setHasAlpha(false);
 		}
 		backCopied = true;
 	}

@@ -94,7 +94,7 @@ public class DiscoveryAgent {
 			BluetoothSocket bluetoothSocket = null;
 			try {
 				bluetoothSocket = device.createInsecureRfcommSocketToServiceRecord(nameUuid.uuid);
-				if (!bluetoothSocket.isConnected()) {
+				if (android.os.Build.VERSION.SDK_INT < 14 || !bluetoothSocket.isConnected()) {
 					bluetoothSocket.connect();
 				}
 				DataInputStream socketStream = new DataInputStream(bluetoothSocket.getInputStream());
@@ -282,7 +282,7 @@ public class DiscoveryAgent {
 					synchronized (transList) {
 						if (!transList.isEmpty()) {
 							for (Transaction t : transList) {
-								if (!t.discovering) {
+								if (!t.discovering && android.os.Build.VERSION.SDK_INT >= 15) { // no SDP fetch before API 15
 									t.dev.dev.fetchUuidsWithSdp();
 									t.discovering = true;
 								}
@@ -342,7 +342,7 @@ public class DiscoveryAgent {
 		if (!adapter.isDiscovering()) {
 			synchronized (transList) {
 				for (Transaction t : transList) {
-					if (!t.discovering) {
+					if (!t.discovering && android.os.Build.VERSION.SDK_INT >= 15) {
 						t.dev.dev.fetchUuidsWithSdp();
 						t.discovering = true;
 					}

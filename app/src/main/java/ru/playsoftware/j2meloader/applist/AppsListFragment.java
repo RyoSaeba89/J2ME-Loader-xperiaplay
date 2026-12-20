@@ -226,7 +226,7 @@ public class AppsListFragment extends Fragment {
 		int viewType = preferences.getInt(PREF_APPS_VIEW, AppsListAdapter.LAYOUT_TYPE_GRID);
 		int spanCount;
 		if (viewType == AppsListAdapter.LAYOUT_TYPE_GRID) {
-			spanCount = getResources().getConfiguration().screenWidthDp / 90;
+			spanCount = gridSpanCount();
 		} else {
 			spanCount = 1;
 			itemDecoration = new DividerItemDecoration(view.getContext(), DividerItemDecoration.VERTICAL);
@@ -601,7 +601,8 @@ public class AppsListFragment extends Fragment {
 			int width = bitmap.getWidth();
 			int height = bitmap.getHeight();
 			ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
-			int iconSize = am.getLauncherLargeIconSize();
+			int iconSize = android.os.Build.VERSION.SDK_INT >= 11 ? am.getLauncherLargeIconSize()
+					: getResources().getDimensionPixelSize(android.R.dimen.app_icon_size);
 			Rect src;
 			if (width > height) {
 				int left = (width - height) / 2;
@@ -638,8 +639,14 @@ public class AppsListFragment extends Fragment {
 	public void onConfigurationChanged(@NonNull android.content.res.Configuration configuration) {
 		super.onConfigurationChanged(configuration);
 		if (layoutManager != null && adapter.getItemViewType(0) == AppsListAdapter.LAYOUT_TYPE_GRID) {
-			layoutManager.setSpanCount(configuration.screenWidthDp / 90);
+			layoutManager.setSpanCount(gridSpanCount());
 		}
+	}
+
+	// Configuration.screenWidthDp is API 13
+	private int gridSpanCount() {
+		android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+		return Math.max(1, (int) (dm.widthPixels / dm.density) / 90);
 	}
 
 	/** Called by MainActivity.onBackPressed() (no OnBackPressedDispatcher in support 25). */
@@ -672,7 +679,7 @@ public class AppsListFragment extends Fragment {
 	private void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
 		menuInflater.inflate(R.menu.main, menu);
 		MenuItem searchItem = menu.findItem(R.id.action_search);
-		searchView = (SearchView) searchItem.getActionView();
+		searchView = (SearchView) android.support.v4.view.MenuItemCompat.getActionView(searchItem);
 		searchViewDisposable = Observable.create((ObservableOnSubscribe<String>) emitter ->
 						searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
 							@Override
@@ -755,7 +762,7 @@ public class AppsListFragment extends Fragment {
 			}
 			int spanCount;
 			if (viewType == AppsListAdapter.LAYOUT_TYPE_GRID) {
-				spanCount = getResources().getConfiguration().screenWidthDp / 90;
+				spanCount = gridSpanCount();
 				if (itemDecoration != null) {
 					binding.list.removeItemDecoration(itemDecoration);
 				}

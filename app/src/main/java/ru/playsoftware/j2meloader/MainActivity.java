@@ -81,7 +81,9 @@ public class MainActivity extends BaseActivity {
 		}
 		preferences = PreferenceManager.getDefaultSharedPreferences(this);
 		if (!preferences.contains(PREF_TOOLBAR)) {
-			boolean enable = !ViewConfiguration.get(this).hasPermanentMenuKey();
+			// every Android 2.x device has a menu key (hasPermanentMenuKey is API 14)
+			boolean enable = android.os.Build.VERSION.SDK_INT >= 14
+					&& !ViewConfiguration.get(this).hasPermanentMenuKey();
 			preferences.edit().putBoolean(PREF_TOOLBAR, enable).apply();
 		}
 		boolean warningShown = preferences.getBoolean(PREF_STORAGE_WARNING_SHOWN, false);

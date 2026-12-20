@@ -201,7 +201,9 @@ public class ConfigFilesActivity extends BaseActivity {
 		Collections.sort(list);
 		adapter.setNotifyOnChange(false);
 		adapter.clear();
-		adapter.addAll(list);
+		for (File f : list) {
+			adapter.add(f); // ArrayAdapter.addAll is API 11
+		}
 		adapter.notifyDataSetChanged();
 		adapter.setNotifyOnChange(true);
 	}

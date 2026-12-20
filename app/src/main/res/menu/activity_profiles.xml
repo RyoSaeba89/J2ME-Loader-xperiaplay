@@ -20,6 +20,5 @@
         android:id="@+id/add"
         android:title="@string/add"
         android:icon="@drawable/ic_add_white"
-        app:showAsAction="ifRoom"
-        app:tooltipText="@string/add_profile_description" />
+        app:showAsAction="ifRoom" />
 </menu>

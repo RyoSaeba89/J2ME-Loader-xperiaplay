@@ -101,7 +101,7 @@
         <item name="android:tint">?colorAccent</item>
     </style>
 
-    <style name="TextViewVendor" parent="Widget.AppCompat.TextView" >
+    <style name="TextViewVendor" parent="android:Widget.TextView" >
     </style>
 
 </resources>

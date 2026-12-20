@@ -27,7 +27,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.storage.StorageManager;
@@ -284,16 +284,17 @@ public class ConfigActivity extends BaseActivity implements View.OnClickListener
 			}
 		});
 		binding.showVirtualKeyboardToggle.setOnClickListener((b) -> {
-			View.OnLayoutChangeListener onLayoutChangeListener = new View.OnLayoutChangeListener() {
+			View v = binding.wholeConfigRoot; // OnLayoutChangeListener is API 11
+			v.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
 				@Override
-				public void onLayoutChange(View v, int left, int top, int right, int bottom, int oldLeft, int oldTop, int oldRight, int oldBottom) {
-					View focus = binding.wholeConfigRoot.findFocus();
+				public void onGlobalLayout() {
+					View focus = v.findFocus();
 					if (focus != null) focus.clearFocus();
 					v.scrollTo(0, binding.inputConfigRoot.getTop());
-					v.removeOnLayoutChangeListener(this);
+					//noinspection deprecation: removeOnGlobalLayoutListener is API 16
+					v.getViewTreeObserver().removeGlobalOnLayoutListener(this);
 				}
-			};
-			binding.wholeConfigRoot.addOnLayoutChangeListener(onLayoutChangeListener);
+			});
 			binding.virtualKeyboardConfigGroup.setVisibility(binding.showVirtualKeyboardToggle.isChecked() ? View.VISIBLE : View.GONE);
 		});
 		binding.screenBackgroundHexColor.addTextChangedListener(
@@ -345,7 +346,9 @@ public class ConfigActivity extends BaseActivity implements View.OnClickListener
 				}
 				return o1.compareTo(o2);
 			});
-			spSoundBankAdapter.addAll(files);
+			for (String f : files) {
+				spSoundBankAdapter.add(f); // ArrayAdapter.addAll is API 11
+			}
 		}
 		spSoundBankAdapter.notifyDataSetChanged();
 		updateSoundBankSelection();
@@ -605,8 +608,7 @@ public class ConfigActivity extends BaseActivity implements View.OnClickListener
 		}
 
 		screenPresets.add(w + RESOLUTION_TEMPLATE + h);
-		Set<String> preset = PreferenceManager.getDefaultSharedPreferences(this)
-				.getStringSet("ResolutionsPreset", null);
+		Set<String> preset = getPresets(PreferenceManager.getDefaultSharedPreferences(this));
 		if (preset != null) {
 			screenPresets.addAll(preset);
 			customPresets.addAll(preset);
@@ -1021,11 +1023,11 @@ public class ConfigActivity extends BaseActivity implements View.OnClickListener
 			return;
 		}
 		SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
-		Set<String> saved = preferences.getStringSet("ResolutionsPreset", null);
+		Set<String> saved = getPresets(preferences);
 		Set<String> updated = saved != null ? new HashSet<>(saved) : new HashSet<>();
 		updated.remove(oldPreset);
 		updated.add(newPreset);
-		preferences.edit().putStringSet("ResolutionsPreset", updated).apply();
+		putPresets(preferences, updated);
 		customPresets.remove(oldPreset);
 		screenPresets.remove(oldPreset);
 		customPresets.add(newPreset);
@@ -1036,15 +1038,30 @@ public class ConfigActivity extends BaseActivity implements View.OnClickListener
 
 	private void deleteCustomPreset(String preset) {
 		SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
-		Set<String> saved = preferences.getStringSet("ResolutionsPreset", null);
+		Set<String> saved = getPresets(preferences);
 		if (saved != null) {
 			Set<String> updated = new HashSet<>(saved);
 			updated.remove(preset);
-			preferences.edit().putStringSet("ResolutionsPreset", updated).apply();
+			putPresets(preferences, updated);
 		}
 		customPresets.remove(preset);
 		screenPresets.remove(preset);
 		if (presetsAdapter != null) presetsAdapter.notifyDataSetChanged();
+	}
+
+	// SharedPreferences string sets are API 11: presets are kept as one '\n'-separated string
+	private static final String PREF_PRESETS = "ResolutionsPresetList";
+
+	private static Set<String> getPresets(SharedPreferences preferences) {
+		String value = preferences.getString(PREF_PRESETS, null);
+		if (value == null || value.isEmpty()) {
+			return null;
+		}
+		return new HashSet<>(java.util.Arrays.asList(value.split("\n")));
+	}
+
+	private static void putPresets(SharedPreferences preferences, Set<String> presets) {
+		preferences.edit().putString(PREF_PRESETS, android.text.TextUtils.join("\n", presets)).apply();
 	}
 
 	private void showColorPicker(EditText et) {
@@ -1052,7 +1069,7 @@ public class ConfigActivity extends BaseActivity implements View.OnClickListener
 			@Override
 			public void onOk(AmbilWarnaDialog dialog, int color) {
 				et.setText(String.format("%06X", color & 0xFFFFFF));
-				ColorDrawable drawable = (ColorDrawable) TextViewCompat.getCompoundDrawablesRelative(et)[2];
+				GradientDrawable drawable = (GradientDrawable) TextViewCompat.getCompoundDrawablesRelative(et)[2];
 				drawable.setColor(color);
 			}
 
@@ -1082,10 +1099,10 @@ public class ConfigActivity extends BaseActivity implements View.OnClickListener
 		}
 
 		SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
-		Set<String> saved = preferences.getStringSet("ResolutionsPreset", null);
+		Set<String> saved = getPresets(preferences);
 		Set<String> set = saved != null ? new HashSet<>(saved) : new HashSet<>(1);
 		if (set.add(preset)) {
-			preferences.edit().putStringSet("ResolutionsPreset", set).apply();
+			putPresets(preferences, set);
 			screenPresets.add(preset);
 			customPresets.add(preset);
 			sortPresets();
@@ -1128,13 +1145,13 @@ public class ConfigActivity extends BaseActivity implements View.OnClickListener
 
 	private static class ColorTextWatcher implements TextWatcher {
 		private final EditText editText;
-		private final ColorDrawable drawable;
+		private final GradientDrawable drawable; // ColorDrawable.setColor is API 11
 
 		ColorTextWatcher(EditText editText) {
 			this.editText = editText;
 			int size = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 32,
 					editText.getResources().getDisplayMetrics());
-			ColorDrawable colorDrawable = new ColorDrawable();
+			GradientDrawable colorDrawable = new GradientDrawable();
 			colorDrawable.setBounds(0, 0, size, size);
 			TextViewCompat.setCompoundDrawablesRelative(editText,null, null, colorDrawable, null);
 			drawable = colorDrawable;

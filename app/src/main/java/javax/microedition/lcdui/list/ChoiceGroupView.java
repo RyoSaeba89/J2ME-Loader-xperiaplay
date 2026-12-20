@@ -42,11 +42,6 @@ public class ChoiceGroupView extends ListView {
 		maxHeight = computeMaxHeight(context);
 	}
 
-	public ChoiceGroupView(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
-		super(context, attrs, defStyleAttr, defStyleRes);
-		maxHeight = computeMaxHeight(context);
-	}
-
 	@Override
 	protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
 		super.onMeasure(widthMeasureSpec, maxHeight | MeasureSpec.AT_MOST);

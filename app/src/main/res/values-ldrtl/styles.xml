@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="TextViewVendor" parent="Widget.AppCompat.TextView">
+    <style name="TextViewVendor" parent="android:Widget.TextView">
         <item name="android:gravity">right</item>
     </style>
 </resources>

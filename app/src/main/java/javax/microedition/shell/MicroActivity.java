@@ -458,8 +458,8 @@ public class MicroActivity extends AppCompatActivity {
 		inflater.inflate(R.menu.midlet_displayable, menu);
 		menu.findItem(R.id.action_lock_orientation).setVisible(true);
 		if (actionBarEnabled) {
-			menu.findItem(R.id.action_ime_keyboard).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-			menu.findItem(R.id.action_take_screenshot).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+			android.support.v4.view.MenuItemCompat.setShowAsAction(menu.findItem(R.id.action_ime_keyboard), MenuItem.SHOW_AS_ACTION_ALWAYS);
+			android.support.v4.view.MenuItemCompat.setShowAsAction(menu.findItem(R.id.action_take_screenshot), MenuItem.SHOW_AS_ACTION_ALWAYS);
 		}
 		if (inputMethodManager == null) {
 			menu.findItem(R.id.action_ime_keyboard).setVisible(false);

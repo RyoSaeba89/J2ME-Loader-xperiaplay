@@ -339,8 +339,11 @@ class AppsListAdapter extends ListAdapter<AppListEntry, AppsListAdapter.AppViewH
 		}
 
 		private void bindBackground(boolean highlighted) {
-			itemView.setActivated(highlighted);
-			itemView.setBackground(highlighted ? selectedBackground : normalBackground);
+			if (android.os.Build.VERSION.SDK_INT >= 11) {
+				itemView.setActivated(highlighted);
+			}
+			//noinspection deprecation: setBackground is API 16
+			itemView.setBackgroundDrawable(highlighted ? selectedBackground : normalBackground);
 		}
 	}
 

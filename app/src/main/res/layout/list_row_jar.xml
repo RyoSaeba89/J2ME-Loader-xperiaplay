@@ -6,7 +6,7 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:background="?android:selectableItemBackground"
+    android:background="?attr/selectableItemBackground"
     android:padding="10dp"
     android:focusable="true"
     tools:showIn="@layout/fragment_apps_list">

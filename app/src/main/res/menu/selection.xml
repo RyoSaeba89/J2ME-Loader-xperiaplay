@@ -14,7 +14,6 @@
         android:id="@+id/action_selection_delete"
         android:icon="@drawable/ic_delete"
         android:title="@string/action_context_delete"
-        app:iconTint="@android:color/white"
         app:showAsAction="ifRoom" />
 
 </menu>

@@ -1154,7 +1154,11 @@ public class VirtualKeyboard implements Overlay, Runnable {
 
 	public void release() {
 		handler.removeCallbacksAndMessages(null);
-		handler.getLooper().quitSafely();
+		if (android.os.Build.VERSION.SDK_INT >= 18) {
+			handler.getLooper().quitSafely();
+		} else {
+			handler.getLooper().quit();
+		}
 	}
 
 	public int getKeyStatesVodafone() {

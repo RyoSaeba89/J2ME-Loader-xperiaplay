@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -20,7 +19,7 @@ import java.util.List;
  * in the DCF container.
  */
 public final class DrmResourceInputStream extends FilterInputStream {
-	private static final Charset ASCII = StandardCharsets.US_ASCII;
+	private static final Charset ASCII = Charset.forName("US-ASCII") /* StandardCharsets is API 19 */;
 
 	private final DRMInfo drmInfo;
 

@@ -93,9 +93,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 			}
 			return true;
 		});
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-			findPreference(PREF_ADD_CUTOUT_AREA).setVisible(true);
-		}
+		// app:isPreferenceVisible needs preference 1.0
+		findPreference(PREF_ADD_CUTOUT_AREA).setVisible(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P);
 	}
 
 	// per-app language needs AppCompat 1.6 (API 14+): Android 2.3 follows the system language
